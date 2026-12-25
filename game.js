@@ -39,7 +39,7 @@
   const RUN = {
     open1: () => say('p', L.openP2, 'askOpen2'),
     open2: () => say('p', L.openP3),
-    hello: () => say('yy', L.yyPath, 'askPath'),
+    hello: i => say('yy', [L.yyReact[i], ...L.yyPath], 'askPath'),
     path: () => say('yy', L.yyBye, 'byeDone'),
     wall: () => say('yy', L.wallYy, 'wallDone'),
     pot: () => say('yy', L.potYy2, 'potDone'),
@@ -96,7 +96,7 @@
     const opt = ASKS[S.ask[activeChat]].opts[i];
     S.ask[activeChat] = null;
     push(activeChat, 'me', opt.t);
-    RUN[opt.run]();
+    RUN[opt.run](i);
   }
 
   // 当晚每发三条消息过一分钟，聊天时间和任务栏时钟共用
@@ -246,7 +246,7 @@
     chat: { name: '聊天', w: 760, h: 540, render: renderChat },
     browser: { name: '浏览器', w: 760, h: 540, render: renderBrowser },
     photos: { name: '相册', w: 880, h: 580, render: renderPhotos },
-    client: { name: '战队客户端', w: 620, h: 460, render: renderClient },
+    client: { name: '战队客户端', w: 960, h: 640, render: renderClient },
   };
   let z = 10;
 
@@ -579,7 +579,11 @@
     post: () => {
       const p = [STORY.pinned, ...STORY.posts][pageArg];
       const extra = p === STORY.pinned ? `<figure class="hot" data-act="view" data-id="honor" data-name="第一胜.png">${ART.honor()}</figure>` : '';
-      return `<h3>${p.title}</h3><small>${p.author}</small><p>${p.body}</p>${extra}`;
+      const floor = (author, meta, text, more = '') => `<div class="floor">${ava(author.split(' ')[0])}<div><strong>${author}</strong><small>${meta}</small><p>${text}</p>${more}</div></div>`;
+      const [time, count] = p === STORY.pinned ? ['置顶', p.meta.split(' · ')[1]] : p.meta.split(' · ');
+      return `<button class="back" data-act="page" data-id="home">← 返回首页</button>
+        <article class="thread"><h2>${p.title.replace('【置顶】', '')}</h2>${floor(p.author, `楼主 · ${time}`, p.body, extra)}</article>
+        <article class="thread"><h4>${count}<span>只显示最新 ${p.replies.length} 条</span></h4>${p.replies.map(r => floor(...r)).join('')}</article>`;
     },
     checkin: () => {
       const done = CHECKINS.every(c => S.F['ck_' + c]);
@@ -630,27 +634,30 @@
     return `<table class="result"><tr><th>队员</th><th>击杀 / 阵亡</th></tr>${rows.map(([n, k], i) => hideYy && n === '伊伊' ? `<tr data-row="${i}"><td>&nbsp;</td><td></td></tr>` : `<tr data-row="${i}"><td>${ava(n)}${n}</td><td>${k}</td></tr>`).join('')}</table>`;
   }
 
+  const MATES = [['棉花', '0117'], ['阿北', '0092'], ['小鱼干', '0104'], ['老K', '0088']];
+
   function renderClient(box) {
     const F = S.F;
     const tabs = [['lobby', '大厅']];
     if (F.match1) tabs.push(['result', '结算'], ['friend', '伊伊'], ['history', '战绩']);
-    const head = `<div class="nav">${tabs.map(([id, n]) => `<button class="${clientTab === id ? 'on' : ''}" data-act="ctab" data-id="${id}">${n}</button>`).join('')}</div>`;
+    const head = `<div class="gc-bar"><strong>${ART.icon('client')}CQDX 战队</strong><div class="nav">${tabs.map(([id, n]) => `<button class="${clientTab === id ? 'on' : ''}" data-act="ctab" data-id="${id}">${n}</button>`).join('')}</div><span>${ava('棉花')}棉花 · 0117</span></div>`;
     let body = '';
     if (clientTab === 'lobby') {
       const can = (S.night === 1 && !F.match1) || (S.night === 2 && F.sawPath && !F.match2);
-      const slots = ['棉花', '阿北', '小鱼干', '老K'].map(n => `<div class="slot">${ava(n)}${n}</div>`).join('') + '<div class="slot empty"><span class="ava"></span>等待补位</div>';
-      body = `<div class="center"><h3>当前队伍 4 / 5</h3><div class="slots">${slots}</div><button class="primary" data-act="match" ${can ? '' : 'disabled'}>开始匹配</button>${can ? '' : '<p>现在没人约你。</p>'}</div>`;
+      const slots = MATES.map(([n, id]) => `<div class="slot">${ava(n)}<strong>${n}</strong><small>${id}</small><em>已准备</em></div>`).join('') +
+        '<div class="slot empty"><span class="ava">＋</span><strong>等待补位</strong></div>';
+      body = `<div class="center"><p class="gc-mode">排位赛 · 五人组队</p><h3>当前队伍 4 / 5</h3><div class="slots">${slots}</div><button class="primary" data-act="match" ${can ? '' : 'disabled'}>开始匹配</button><p class="gc-mode">${can ? '&nbsp;' : '现在没人约你。'}</p></div>`;
     } else if (clientTab === 'result') {
-      body = `<h3 class="win-title">胜利</h3>${resultTable(false)}`;
+      body = `<h3 class="win-title">胜利</h3><p class="gc-mode">排位赛 · 五人组队</p><div class="gc-card">${resultTable(false)}</div>`;
     } else if (clientTab === 'friend') {
       if (S.night >= 2 && !F.sawDate) setTimeout(() => set('sawDate'), 0);
-      body = `<div class="profile">${ava('伊伊')}<div><strong>伊伊</strong><br>${S.night === 3 && !F.sawReceipt ? '○ 离线' : '● 在线'}</div></div>
-        ${S.night >= 2 ? '<p>成为好友：<strong>2022-09-17</strong></p><p class="note">可是我上周才注册。</p>' : '<p>成为好友：—</p>'}`;
+      body = `<div class="gc-card profile">${ava('伊伊')}<div><strong>伊伊</strong><br>${S.night === 3 && !F.sawReceipt ? '<span class="off">○ 离线</span>' : '<span class="online">● 在线</span>'}</div></div>
+        <div class="gc-card row"><span>成为好友</span><strong>${S.night >= 2 ? '2022-09-17' : '—'}</strong></div>
+        ${S.night >= 2 ? '<p class="note">可是我上周才注册。</p>' : ''}`;
     } else {
-      body = '<h3>伊伊的战绩</h3>';
-      body += S.night >= 3
-        ? '<p>常驻搭档：<button data-act="ayou">阿柚（2024）</button></p><p>最近同队：棉花</p>'
-        : '<p>最近同队：棉花</p>';
+      body = `<h3>伊伊的战绩</h3>
+        ${S.night >= 3 ? '<div class="gc-card row"><span>常驻搭档</span><button data-act="ayou">阿柚（2024）</button></div>' : ''}
+        <div class="gc-card row"><span>最近同队</span><strong>${ava('棉花')}棉花</strong></div>`;
     }
     box.innerHTML = head + (clientTab === 'lobby' ? body : `<div class="page">${body}</div>`);
   }
