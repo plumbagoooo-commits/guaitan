@@ -512,16 +512,12 @@ tr.hot:hover { background: #f4f6fc; filter: none; }
 #title::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(3,5,10,.86) 0, rgba(3,5,10,.6) 34%, transparent 62%); }
 @keyframes flicker { 0%, 90%, 92.5%, 94.5%, 100% { opacity: 0; } 91% { opacity: .6; } 93.5% { opacity: .35; } }
 .titlebox { position: relative; z-index: 1; margin: 0 0 4vh 8vw; animation: pop .8s ease-out; }
-.titlebox h1 { margin: 14px 0 18px -4px; font: 400 clamp(56px, 6.4vw, 104px)/1.15 'Guaitan Title', 'Songti SC', SimSun, serif; letter-spacing: .04em; white-space: nowrap; color: #eef2f6; text-shadow: 0 2px 30px rgba(0,0,0,.6); }
-.kicker { letter-spacing: 5px; color: #8fb0b6; font-size: 14px; }
-.slogan { display: flex; align-items: center; gap: 10px; color: #c3ccd6; font-size: 16px; letter-spacing: 1px; }
-.slogan::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #4fd18b; }
+.titlebox h1 { margin: 0 0 0 -4px; font: 400 clamp(56px, 6.4vw, 104px)/1.15 'Guaitan Title', 'Songti SC', SimSun, serif; letter-spacing: .04em; white-space: nowrap; color: #eef2f6; text-shadow: 0 2px 30px rgba(0,0,0,.6); }
 .titlebox nav { display: grid; justify-items: start; gap: 4px; margin-top: 7vh; }
 .titlebox nav p { margin-bottom: 8px; color: #c3ccd6; }
 #title button { display: flex; align-items: baseline; gap: 16px; min-width: 300px; margin-left: -18px; padding: 11px 18px; border: 0; border-left: 2px solid transparent; border-radius: 0; background: none; color: #d5dce5; font-size: 20px; letter-spacing: 4px; text-align: left; transition: background .15s, border-color .15s; }
 #title button small { color: #8a96a6; font-size: 13px; letter-spacing: 1px; }
 #title button:hover, #title button:focus-visible { outline: none; border-left-color: #9fe0e2; color: #fff; background: linear-gradient(90deg, rgba(159,224,226,.16), transparent); }
-#title .fine { position: absolute; z-index: 1; left: 8vw; bottom: 28px; color: #76818f; font-size: 12px; line-height: 1.8; }
 @media (prefers-reduced-motion: reduce) { #title::before { animation: none; } }
 #menu button { width: 220px; background: transparent; border-color: #59628a; color: #eef; padding: 9px 0; letter-spacing: 4px; }
 #menu button:hover { background: rgba(120,140,220,.18); }
