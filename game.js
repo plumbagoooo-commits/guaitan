@@ -12,6 +12,7 @@
 
   // ---------- 只在本次打开时有效的界面状态 ----------
   let activeChat = 'p';
+  let readyShown = '';
   let page = 'home'; // 论坛当前页
   let pageArg = '';
   let place = null; // 地图当前地点
@@ -108,9 +109,9 @@
 
   function push(who, from, text) {
     S.chats[who].push({ from, text, night: S.night, at: now() });
-    if (from === 'them' && !(isOpen('chat') && activeChat === who)) {
+    if (from === 'them' && !(visible('chat') && activeChat === who)) {
       S.unread[who]++;
-      toast(`${STORY.contacts[who].name}：${preview(text)}`, () => openChat(who), true);
+      notice(who);
     }
     SFX.play(from === 'me' ? 'send' : 'message');
     renderWin('chat');
@@ -219,6 +220,7 @@
 
   function enterNight(n) {
     Object.assign(S, { night: n, started: false });
+    readyShown = '';
     save();
     clientTab = 'lobby';
     page = 'home';
@@ -243,7 +245,7 @@
   const APPS = {
     chat: { name: '聊天', w: 760, h: 540, render: renderChat },
     browser: { name: '浏览器', w: 760, h: 540, render: renderBrowser },
-    photos: { name: '相册', w: 560, h: 420, render: renderPhotos },
+    photos: { name: '相册', w: 880, h: 580, render: renderPhotos },
     client: { name: '战队客户端', w: 620, h: 460, render: renderClient },
   };
   let z = 10;
@@ -257,10 +259,40 @@
     $('#todo').innerHTML = '<h4>待办</h4>' + (g.length ? g.map(x => `<p>· ${x[1]}</p>`).join('') : '<p>· 没什么事了</p>') +
       (canSleep() ? '<button data-act="sleep">关机睡觉</button>' : '') +
       (canFinish() ? '<button data-act="finish">结束第一章</button>' : '');
+    $('#apps').innerHTML = Object.entries(APPS)
+      .filter(([id]) => id !== 'client' || S.F.client)
+      .map(([id, a]) => `<button class="app ${isOpen(id) ? 'run' : ''}" data-act="task" data-id="${id}" title="${a.name}">${ART.icon(id)}${id === 'chat' && unread ? '<b></b>' : ''}</button>`).join('');
+    // 浏览器最大化时便签被挡住，能睡觉或结束时另外提醒一次
+    const ready = canSleep() ? '可以关机睡觉了' : canFinish() ? '可以结束第一章了' : '';
+    if (ready && ready !== readyShown && browserCovers()) {
+      readyShown = ready;
+      toast(`待办：${ready}（点这里回到桌面）`, showDesktop);
+    }
     $('#clock').innerHTML = `${now(-1)}<br>${STORY.nights[S.night].date}`;
   }
 
   const isOpen = id => !!document.getElementById('win-' + id);
+  const browserCovers = () => !!$('#win-browser.max:not([hidden])');
+  // 窗口开着、没最小化、也没被最大化的浏览器盖住
+  function visible(id) {
+    const el = document.getElementById('win-' + id), b = $('#win-browser.max:not([hidden])');
+    return !!el && !el.hidden && !(b && b !== el && +b.style.zIndex > +el.style.zIndex);
+  }
+
+  function showDesktop() {
+    document.querySelectorAll('.win').forEach(w => { w.hidden = true; });
+    renderDesk();
+  }
+
+  // 点任务栏图标：在最前面就最小化，否则打开并置顶
+  function task(id) {
+    const el = document.getElementById('win-' + id);
+    if (el && !el.hidden && +el.style.zIndex === z) {
+      el.hidden = true;
+      return refresh();
+    }
+    openApp(id);
+  }
 
   function makeWin(id, title, w, h) {
     let el = document.getElementById('win-' + id);
@@ -273,12 +305,15 @@
       el.style.height = Math.min(h, innerHeight - 60) + 'px';
       el.style.left = Math.max(10, Math.min(120 + n * 36, innerWidth - w - 10)) + 'px';
       el.style.top = Math.max(6, Math.min(30 + n * 30, innerHeight - h - 50)) + 'px';
-      el.innerHTML = `<header><span></span><button data-act="close" data-id="${id}">✕</button></header><div class="body"></div>`;
+      const controls = id === 'browser' ? '<button data-act="minwin" data-id="browser">—</button><button data-act="maxwin" data-id="browser">❐</button>' : '';
+      if (id === 'browser') el.classList.add('max');
+      el.innerHTML = `<header><span></span><div>${controls}<button data-act="close" data-id="${id}">✕</button></div></header><div class="body"></div>`;
       $('#desktop').appendChild(el);
       dragWindow(el);
     }
     el.querySelector('header span').textContent = title;
     el.style.zIndex = ++z;
+    el.hidden = false;
     return el;
   }
 
@@ -313,7 +348,7 @@
     el.addEventListener('pointerdown', () => { el.style.zIndex = ++z; });
     const head = el.querySelector('header');
     head.addEventListener('pointerdown', e => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || el.classList.contains('max')) return;
       const dx = e.clientX - el.offsetLeft, dy = e.clientY - el.offsetTop;
       head.setPointerCapture(e.pointerId);
       head.onpointermove = m => {
@@ -332,6 +367,20 @@
     $('#toasts').appendChild(t);
     if (!silent) SFX.play('notify', .4);
     setTimeout(() => t.remove(), 6000);
+  }
+
+  // 微信式消息提醒：不显示内容，点开聊天才看得到；读过之前一直挂着
+  function notice(who) {
+    let t = $(`#toasts [data-who="${who}"]`);
+    if (!t) {
+      t = document.createElement('div');
+      t.className = 'toast msg-tip';
+      t.dataset.who = who;
+      t.onclick = () => openChat(who);
+      $('#toasts').appendChild(t);
+    }
+    const name = STORY.contacts[who].name;
+    t.innerHTML = `${ava(name)}<div><strong>${name}</strong><small>发来 ${S.unread[who]} 条消息</small></div>`;
   }
 
   function overlay(html) {
@@ -380,7 +429,10 @@
   }
 
   function renderChat(box) {
-    S.unread[activeChat] = 0;
+    if (visible('chat')) {
+      S.unread[activeChat] = 0;
+      $(`#toasts [data-who="${activeChat}"]`)?.remove();
+    }
     const who = Object.keys(S.chats).filter(k => k === 'p' || S.F.match1);
     const name = STORY.contacts[activeChat].name;
     const typing = running[activeChat] || (ghostTyping && activeChat === 'yy');
@@ -418,7 +470,7 @@
       </div></div>`;
     const scroller = box.querySelector('.msgs');
     scroller.scrollTop = scroller.scrollHeight;
-    anomalies();
+    if (visible('chat')) anomalies();
   }
 
   // ---------- 相册与看图 ----------
@@ -429,16 +481,19 @@
   }
 
   function renderPhotos(box) {
-    box.innerHTML = `<div class="grid">${photoList().map(([id, name]) => `<figure class="hot" data-act="view" data-id="${id}" data-name="${name}">${ART[id]()}<figcaption>${name}</figcaption></figure>`).join('')}</div>`;
+    const list = photoList();
+    box.innerHTML = `<div class="album"><h4>全部照片<small>${list.length} 张</small></h4><div class="shots">${list.map(([id, name]) => `<figure class="hot" data-act="view" data-id="${id}" data-name="${name}">${ART[id]()}<figcaption>${name}</figcaption></figure>`).join('')}</div></div>`;
+    // 缩略图铺满裁切；海报是竖图，保留上面的标题
+    box.querySelectorAll('figure').forEach(f => f.querySelector('svg').setAttribute('preserveAspectRatio', f.dataset.id === 'poster' ? 'xMidYMin slice' : 'xMidYMid slice'));
   }
 
   function viewer(name, html, info, onHot) {
-    const el = makeWin('viewer', name, 640, 520);
+    const el = makeWin('viewer', name, 920, 660);
     let scale = 1, x = 0, y = 0;
     const isReceipt = html === null;
-    el.querySelector('.body').innerHTML = `<div class="viewer"><div class="tools"><button data-z="in">放大</button><button data-z="out">缩小</button><button data-z="reset">还原</button>
+    el.querySelector('.body').innerHTML = `<div class="viewer"><div class="tools"><button data-z="out">－ 缩小</button><button data-z="in">＋ 放大</button><button data-z="reset">适应窗口</button>
       ${isReceipt ? '<label>亮度<input type="range" name="b" min="30" max="150" value="100"></label><label>对比度<input type="range" name="c" min="50" max="250" value="100"></label>' : ''}
-      ${info ? '<button data-z="info">照片信息</button>' : ''}</div><div class="info" hidden>${info || ''}</div><div class="stage"><div class="img">${isReceipt ? ART.receipt(0) : html}</div></div></div>`;
+      ${info ? '<button data-z="info">ⓘ 照片信息</button>' : ''}</div><div class="info" hidden>${info || ''}</div><div class="stage"><div class="img">${isReceipt ? ART.receipt(0) : html}</div></div></div>`;
     const img = el.querySelector('.img'), stage = el.querySelector('.stage');
     const apply = () => { img.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; };
     const zoom = k => { scale = Math.max(1, Math.min(8, scale * k)); if (scale === 1) x = y = 0; apply(); };
@@ -487,8 +542,10 @@
   // ---------- 浏览器：论坛与地图 ----------
   function renderBrowser(box) {
     const url = browserTab === 'forum' ? 'bbs.cqdx-esports.local' : 'map.local/campus';
-    box.innerHTML = `<div class="browser"><div class="tabs"><button class="${browserTab === 'forum' ? 'on' : ''}" data-act="tab" data-id="forum">电竞社论坛</button><button class="${browserTab === 'map' ? 'on' : ''}" data-act="tab" data-id="map">校园地图</button></div><div class="urlbar"><span>←</span><span>→</span><span>⟳</span><span>${url}</span></div>
-      <div class="page">${browserTab === 'forum' ? forum() : mapPage()}</div></div>`;
+    const tabs = [['forum', '电竞社论坛'], ['map', '校园地图']].map(([id, n]) => `<button class="${browserTab === id ? 'on' : ''}" data-act="tab" data-id="${id}"><i class="fav-${id}"></i>${n}</button>`).join('');
+    box.innerHTML = `<div class="browser"><div class="tabs">${tabs}<span>＋</span></div>
+      <div class="urlbar"><span>←</span><span>→</span><span>⟳</span><span class="url"><em>ⓘ</em>${url}<em>☆</em></span>${ava('棉花')}</div>
+      <div class="page"><div class="wrap">${browserTab === 'forum' ? forum() : mapPage()}</div></div></div>`;
   }
 
   function mapPage() {
@@ -631,6 +688,7 @@
       if (S.done) return endCard();
       if (!S.started) return nightCard();
       ambient();
+      ['p', 'yy'].forEach(who => S.unread[who] && notice(who));
       pump('p');
       pump('yy');
     },
@@ -645,7 +703,10 @@
       if (!SFX.muted() && S.started) ambient();
     },
     open: d => openApp(d.id),
-    close: d => { document.getElementById('win-' + d.id).remove(); },
+    close: d => { document.getElementById('win-' + d.id).remove(); refresh(); },
+    task: d => task(d.id),
+    minwin: d => { document.getElementById('win-' + d.id).hidden = true; refresh(); },
+    maxwin: d => { document.getElementById('win-' + d.id).classList.toggle('max'); refresh(); },
     start: () => {
       $('#overlay').hidden = true;
       S.started = true;

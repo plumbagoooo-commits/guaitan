@@ -53,7 +53,7 @@ const ART = (() => {
   const image = (name, w, h) => `<image href="img/${name}.jpg" width="${w}" height="${h}"/>`;
 
   // 有照片头像的人：[文件, 宽, 高, 裁剪范围]
-  const FACES = { '小p': ['avatar_p', 1224, 1198, '300 260 920 920'], '伊伊': ['avatar_yy', 1224, 1222, '20 60 1100 1100'], '棉花': ['avatar_mh', 1254, 1254, '80 70 1080 1080'] };
+  const FACES = { '小p': ['avatar_p', 1224, 1198, '300 260 920 920'], '伊伊': ['avatar_yy', 800, 800, '70 60 660 660'], '棉花': ['avatar_mh', 1224, 1222, '20 60 1100 1100'] };
   const avatar = name => {
     if (FACES[name]) { const [file, w, h, box] = FACES[name]; return svg(box, image(file, w, h), 'preserveAspectRatio="xMidYMid slice"'); }
     const hues = ['#c96f4a', '#4a7fc9', '#4aa07a', '#8a62b8', '#b8913f'];
@@ -61,21 +61,7 @@ const ART = (() => {
     return svg('0 0 40 40', g(lin([[0, c], [1, '#333a48']], 1, 1), u => R(0, 0, 40, 40, u)) + T(20, 26, 16, name[0], '#fff', mid));
   };
 
-  const wallpaper = () => {
-    const rand = rnd(7);
-    let s = g(lin([[0, '#0b1026'], [.55, '#27335c'], [.8, '#6b5a78'], [1, '#2a2438']]), u => R(0, 0, 1600, 900, u));
-    s += glow(1180, 190, 190, '#cfd8ff', .35) + C(1180, 190, 36, '#e8ecff', 'opacity=".9"');
-    s += P('M0 520Q220 400 420 490T860 450T1260 470T1600 420V900H0z', '#2c3357', 'opacity=".85"');
-    s += P('M0 610Q260 520 520 600T1040 560T1600 590V900H0z', '#1d2240');
-    for (let x = 30; x < 1580; x += 74 + rand() * 40) {
-      const h = 90 + rand() * 210, w = 46 + rand() * 40, y = 780 - h;
-      s += R(x, y, w, h + 120, rand() > .5 ? '#111527' : '#161a2f');
-      for (let i = x + 7; i < x + w - 8; i += 13) for (let j = y + 10; j < 760; j += 19) if (rand() > .78) s += R(i, j, 6, 9, rand() > .2 ? '#ffd98a' : '#9fd0ff', 'opacity=".85"');
-    }
-    s += g(lin([[0, '#aab0d8', 0], [.5, '#aab0d8', .22], [1, '#aab0d8', 0]]), u => R(0, 560, 1600, 190, u));
-    s += P('M0 800Q400 760 800 800T1600 790V900H0z', '#0a0d18');
-    return svg('0 0 1600 900', s, 'preserveAspectRatio="xMidYMid slice"');
-  };
+  const wallpaper = () => svg('0 0 1920 1080', image('wallpaper', 1920, 1080), 'preserveAspectRatio="xMidYMid slice"');
 
   const places = [
     ['gate', '校门', 300, 368], ['library', '图书馆', 300, 250], ['b3', '三号楼', 472, 118],
@@ -107,22 +93,14 @@ const ART = (() => {
     return svg('0 0 600 400', s);
   };
 
+  // 底图不带文字，字在这里叠加，邀请码放大后才清楚
   const poster = () => {
-    let s = g(lin([[0, '#1b1440'], [.6, '#14182b'], [1, '#2a0f2b']], .6), u => R(0, 0, 420, 560, u));
-    for (let y = 0; y < 560; y += 5) s += R(0, y, 420, 1, '#fff', 'opacity=".035"');
-    s += P('M0 330L420 170V232L0 392z', '#ff5c7a', 'opacity=".14"') + P('M0 420L420 260V276L0 436z', '#41e0c0', 'opacity=".2"');
+    let s = image('poster_art', 420, 560);
     s += R(18, 18, 384, 524, 'none', 'stroke="#41e0c0" stroke-width="2"') + P('M18 60V18h42M360 542h42v-42', 'none', 'stroke="#fff" stroke-width="5"');
     s += T(210, 62, 13, 'CQDX  E-SPORTS  CLUB', '#8fa0d0', mid + ' letter-spacing="4"');
     s += T(213, 125, 50, '电竞社招新', '#ff5c7a', mid + ' font-weight="bold"') + T(210, 122, 50, '电竞社招新', '#fff', mid + ' font-weight="bold"');
     s += T(210, 164, 18, '五人成队，缺一不可', '#41e0c0', mid + ' letter-spacing="6"');
-    s += glow(210, 290, 130, '#ff5c7a', .35) + C(210, 290, 74, 'none', 'stroke="#ff5c7a" stroke-width="3"') + C(210, 290, 52, 'none', 'stroke="#41e0c0" stroke-width="1.5" stroke-dasharray="10 7"') +
-      P('M210 196v56M210 328v56M116 290h56M248 290h56', 'none', 'stroke="#ff5c7a" stroke-width="3"') + C(210, 290, 5, '#fff');
-    for (let i = 0; i < 5; i++) {
-      const x = 110 + i * 50;
-      s += i < 4 ? C(x, 414, 9, '#e9ecff') + P(`M${x - 15} 448c0-18 7-22 15-22s15 4 15 22z`, '#e9ecff')
-        : C(x, 414, 9, 'none', 'stroke="#e9ecff" stroke-dasharray="3 3"') + P(`M${x - 15} 448c0-18 7-22 15-22s15 4 15 22z`, 'none', 'stroke="#e9ecff" stroke-dasharray="3 3"');
-    }
-    s += T(210, 484, 16, '注册社团论坛 · 领取战队客户端', '#cbd3e8', mid) + T(210, 508, 11, '9 月 15 日起 · 学生活动中心 302', '#8fa0d0', mid);
+    s += T(210, 446, 17, '注册社团论坛 · 领取战队客户端', '#e4e9f8', mid) + T(210, 476, 12, '9 月 15 日起 · 学生活动中心 302', '#8fa0d0', mid);
     return svg('0 0 420 560', s + T(390, 532, 7, `论坛邀请码 ${STORY.inviteCode}`, '#8d97b8', 'text-anchor="end"') + film(0, 0, 420, 560, .1, .25));
   };
 
@@ -174,7 +152,7 @@ const ART = (() => {
   const receipt = (reveal = 0) => svg('0 0 1024 1536', image('receipt_blank', 1024, 1536) + `<g transform="translate(5.7 8) scale(2.78 2.9)">${receiptInk(reveal)}</g>`);
 
   // 标题画面时先把图片读进缓存，游戏里切换时不闪
-  const preload = () => ['avatar_p', 'avatar_yy', 'avatar_mh', 'junxun', 'couple', 'alley_2022', 'alley_2025', 'backgate_2022', 'backgate_2025', 'b3_2025', 'canteen_2022', 'canteen_2025', 'court_2025', 'dorm_2025', 'express_2025', 'gate_2025', 'library_2025', 'crew_2022', 'crew_2022_b', 'crew_2023', 'crew_2024', 'receipt_blank']
+  const preload = () => ['wallpaper', 'poster_art', 'avatar_p', 'avatar_yy', 'avatar_mh', 'junxun', 'couple', 'alley_2022', 'alley_2025', 'backgate_2022', 'backgate_2025', 'b3_2025', 'canteen_2022', 'canteen_2025', 'court_2025', 'dorm_2025', 'express_2025', 'gate_2025', 'library_2025', 'crew_2022', 'crew_2022_b', 'crew_2023', 'crew_2024', 'receipt_blank']
     .forEach(n => { new Image().src = `img/${n}.jpg`; });
 
   return { icon, glyph, avatar, wallpaper, map, places, poster, honor, street, crop, junxun, couple, wall, crew, receipt, preload };

@@ -18,7 +18,7 @@ svg { display: block; width: 100%; height: auto; }
 /* ---------- 桌面 ---------- */
 #desktop { position: relative; height: calc(100vh - 48px); overflow: hidden; background: #0b1026; }
 #wall { position: absolute; inset: 0; }
-#wall svg { width: 100%; height: 100%; }
+#wall svg { width: 100%; height: 100%; filter: brightness(1.6); }
 #icons { position: absolute; top: 16px; left: 14px; display: grid; gap: 8px; }
 .icon { width: 92px; background: transparent; border: 1px solid transparent; color: #fff; font-size: 12px; text-shadow: 0 1px 4px #000; padding: 8px 2px; }
 .icon:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.2); }
@@ -34,6 +34,11 @@ svg { display: block; width: 100%; height: auto; }
 #taskbar button { background: transparent; color: #c6cde0; border-color: #333b52; font-size: 12px; padding: 3px 12px; }
 #taskbar button:hover { background: #262d42; }
 .tray { display: flex; align-items: center; gap: 14px; }
+.tasks, #apps { display: flex; align-items: center; gap: 6px; }
+.tasks { gap: 14px; }
+#taskbar .app { position: relative; width: 40px; height: 40px; padding: 7px; border-color: transparent; }
+#taskbar .app.run::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 1px; height: 3px; border-radius: 2px; background: #6ea8ff; }
+#taskbar .app b { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #f0454b; }
 #clock { text-align: right; font-size: 12px; line-height: 1.35; }
 
 /* ---------- 窗口 ---------- */
@@ -103,20 +108,37 @@ svg { display: block; width: 100%; height: auto; }
 .ghost { color: var(--muted); border-style: dashed; }
 
 /* ---------- 浏览器 ---------- */
+.win[hidden] { display: none; }
+.win.max { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; border: 0; border-radius: 0; }
+#win-browser > header { position: absolute; left: 440px; right: 0; top: 0; height: 40px; padding: 0; background: transparent; justify-content: flex-end; z-index: 2; }
+#win-browser > header span { display: none; }
+#win-browser > header button { width: 46px; height: 40px; border-radius: 0; }
+#win-browser > header button:not([data-act="close"]):hover { background: #cfd3da; color: inherit; }
+#win-browser .body { overflow: hidden; }
 .browser { display: flex; flex-direction: column; height: 100%; background: #fff; }
-.tabs { display: flex; gap: 2px; padding: 6px 8px 0; background: #dfe3ec; }
-.tabs button { border: 0; border-radius: 9px 9px 0 0; background: transparent; font-size: 12px; padding: 5px 18px; }
+.tabs { display: flex; align-items: flex-end; gap: 2px; height: 40px; flex: none; padding: 0 10px; background: #dee1e6; }
+.tabs button { display: flex; align-items: center; gap: 8px; width: 190px; height: 32px; border: 0; border-radius: 10px 10px 0 0; background: transparent; font-size: 12px; transform: none; }
+.tabs button:hover { background: #eceef1; }
 .tabs button.on { background: #fff; color: inherit; }
-.urlbar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
-.urlbar span:last-child { flex: 1; background: #eff1f6; border-radius: 14px; padding: 1px 14px; font-size: 12px; }
-.page { padding: 16px 20px; overflow: auto; flex: 1; }
-.site { margin: -16px -20px 12px; padding: 16px 20px; color: #fff; background: linear-gradient(115deg, #171a35, #3b2f73 60%, #1f7a75); }
-.site strong { font-size: 18px; letter-spacing: 2px; }
+.tabs button i { width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(135deg, #3b2f73, #1f7a75); }
+.tabs button i.fav-map { background: linear-gradient(135deg, #e2574c, #f0a23c); }
+.tabs > span { align-self: center; padding: 0 10px; color: #5f6673; }
+.urlbar { display: flex; align-items: center; gap: 6px; flex: none; padding: 6px 12px; border-bottom: 1px solid var(--line); color: #5f6673; }
+.urlbar > span { width: 30px; text-align: center; font-size: 16px; }
+.urlbar > span:nth-child(2) { color: #c3c8d0; }
+.urlbar > .url { flex: 1; width: auto; display: flex; gap: 10px; margin: 0 8px; padding: 3px 14px; background: #eff1f4; border-radius: 18px; text-align: left; font-size: 13px; color: #30343c; }
+.url em { font-style: normal; color: #7b8498; }
+.url em:last-child { margin-left: auto; }
+.urlbar .ava { width: 26px; height: 26px; border-radius: 50%; }
+.page { flex: 1; overflow: auto; padding: 18px 24px; background: #f6f7fb; }
+.wrap { max-width: 980px; margin: 0 auto; }
+.site { margin-bottom: 14px; padding: 24px 28px; border-radius: 14px; color: #fff; background: linear-gradient(115deg, #171a35, #3b2f73 60%, #1f7a75); }
+.site strong { font-size: 24px; letter-spacing: 3px; }
 .site small { display: block; opacity: .7; font-size: 12px; }
 .nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
 .nav button { border-radius: 16px; font-size: 13px; }
 .nav span { margin-left: auto; color: var(--muted); font-size: 12px; }
-.posts { list-style: none; }
+.posts { list-style: none; background: #fff; border-radius: 12px; padding: 0 12px; }
 .posts li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 11px 6px; border-bottom: 1px solid var(--line); }
 .posts li.hot:hover { background: #f4f6fc; filter: none; }
 .posts .ava { width: 32px; height: 32px; }
@@ -131,6 +153,7 @@ h3 { margin-bottom: 8px; }
 .note { color: #8c3b28; margin-top: 10px; padding: 8px 12px; background: #fdf0ea; border-left: 3px solid #d9694c; border-radius: 4px; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px; }
 .page .grid { margin: 10px 0; }
+.page .grid svg { height: auto; }
 figure { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(20,30,60,.08); }
 figure.hot { transition: transform .12s, box-shadow .12s; }
 figure.hot:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(20,30,60,.18); }
@@ -143,8 +166,8 @@ td, th { border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: le
 th { background: #f1f3f8; font-weight: 400; color: var(--muted); }
 .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
 .bar input { flex: 1; }
-.map { max-width: 640px; margin: auto; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
-.street { position: relative; max-width: 660px; margin: auto; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(20,30,60,.2); }
+.map { max-width: min(980px, calc((100vh - 250px) * 1.5)); margin: auto; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.street { position: relative; max-width: min(980px, calc((100vh - 250px) * 1.75)); margin: auto; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(20,30,60,.2); }
 .years { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; background: rgba(0,0,0,.45); padding: 4px; border-radius: 10px; }
 .years button { border: 0; background: transparent; color: #fff; font-size: 12px; }
 .years button.on { background: #fff; color: #222; }
@@ -184,6 +207,17 @@ th { background: #f1f3f8; font-weight: 400; color: var(--muted); }
 .spin { width: 56px; height: 56px; border: 4px solid rgba(255,255,255,.12); border-top-color: #41e0c0; border-right-color: #ff5c7a; border-radius: 50%; animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- 相册 ---------- */
+#win-photos { background: #1b1c21; border-color: #33353d; }
+#win-photos > header { background: #22242b; color: #dfe2ea; }
+.album { min-height: 100%; padding: 18px 20px; color: #e8eaf0; }
+.album h4 { font-size: 16px; font-weight: 400; margin-bottom: 14px; }
+.album h4 small { margin-left: 10px; font-size: 12px; color: #8b90a0; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.shots figure { background: #25272e; border-color: #33353d; }
+.shots figure svg { height: 170px; }
+.shots figcaption { text-align: left; padding: 7px 10px; color: #c3c7d3; }
+
 /* ---------- 看图 ---------- */
 #win-viewer { background: #17181d; border-color: #33353d; }
 #win-viewer > header { background: #22242b; color: #dfe2ea; }
@@ -195,10 +229,17 @@ th { background: #f1f3f8; font-weight: 400; color: var(--muted); }
 .stage { flex: 1; min-height: 0; overflow: hidden; background: #0e0f13; cursor: grab; touch-action: none; }
 .stage .img { width: 100%; height: 100%; user-select: none; }
 .stage svg { width: 100%; height: 100%; }
+.viewer .stage { order: 1; }
+.viewer .info { order: 2; text-align: center; }
+.viewer .tools { order: 3; justify-content: center; padding: 10px; }
 
 /* ---------- 提示与过场 ---------- */
 #toasts { position: fixed; right: 14px; bottom: 60px; display: grid; gap: 8px; z-index: 9000; }
 .toast { background: rgba(255,255,255,.97); padding: 12px 16px; border-radius: 12px; border-left: 4px solid var(--accent); box-shadow: 0 10px 30px rgba(0,0,0,.35); max-width: 300px; cursor: pointer; animation: slide .25s ease-out; }
+.toast.msg-tip { display: flex; gap: 12px; align-items: center; width: 260px; border-left: 0; }
+.toast.msg-tip .ava { display: block; flex: none; width: 40px; height: 40px; border-radius: 6px; overflow: hidden; }
+.toast.msg-tip .ava svg { width: 100%; height: 100%; }
+.toast.msg-tip small { display: block; color: #888; }
 @keyframes slide { from { opacity: 0; transform: translateX(30px); } }
 #overlay { position: fixed; inset: 0 0 48px 0; background: radial-gradient(circle at 50% 40%, rgba(30,34,62,.93), rgba(4,5,10,.98)); color: #eef; display: flex; align-items: center; justify-content: center; text-align: center; z-index: 9999; }
 #overlay[hidden] { display: none; }
