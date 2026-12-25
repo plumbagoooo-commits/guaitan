@@ -318,11 +318,9 @@
       el = document.createElement('section');
       el.id = 'win-' + id;
       el.className = 'win';
-      const n = document.querySelectorAll('.win').length;
-      el.style.width = Math.min(w, innerWidth - 20) + 'px';
-      el.style.height = Math.min(h, innerHeight - 60) + 'px';
-      el.style.left = Math.max(10, Math.min(120 + n * 36, innerWidth - w - 10)) + 'px';
-      el.style.top = Math.max(6, Math.min(30 + n * 30, innerHeight - h - 50)) + 'px';
+      // 在任务栏以上的桌面区域居中
+      const width = Math.min(w, innerWidth - 20), height = Math.min(h, innerHeight - 60);
+      Object.assign(el.style, { width: width + 'px', height: height + 'px', left: (innerWidth - width) / 2 + 'px', top: (innerHeight - 48 - height) / 2 + 'px' });
       const controls = id === 'browser' ? '<button data-act="minwin" data-id="browser">—</button><button data-act="maxwin" data-id="browser">❐</button>' : '';
       if (id === 'browser') el.classList.add('max');
       el.innerHTML = `<header><span></span><div>${controls}<button data-act="close" data-id="${id}">✕</button></div></header><div class="body"></div>`;
