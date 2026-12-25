@@ -606,11 +606,12 @@
 
   // ---------- 标题画面与菜单 ----------
   function titleScreen(confirmNew) {
+    const old = load();
     $('#title').hidden = false;
     $('#title').innerHTML = `<div class="titlebox"><p class="kicker">第一章 · 固定队友</p><h1>重庆电讯怪谈</h1><p class="slogan">你的固定队友已上线。</p>
-      ${confirmNew ? '<p>开始新游戏会覆盖现在的存档。</p><button data-act="newsure">确定重新开始</button><button data-act="totitle">取消</button>'
-        : `${load() ? '<button data-act="resume">继续游戏</button>' : ''}<button data-act="newgame">新游戏</button>`}
-      <small>请用电脑游玩，并打开声音<br>剧情与人物纯属虚构 · 部分图片由 AI 生成</small></div>`;
+      <nav>${confirmNew ? '<p>开始新游戏会覆盖现在的存档。</p><button data-act="newsure">确定重新开始</button><button data-act="totitle">取消</button>'
+        : `${old ? `<button data-act="resume">继续游戏<small>${old.done ? '第一章已完成' : STORY.nights[old.night].title}</small></button>` : ''}<button data-act="newgame">新游戏</button>`}</nav></div>
+      <p class="fine">请用电脑游玩，并打开声音<br>剧情与人物纯属虚构 · 部分图片由 AI 生成</p>`;
   }
 
   function enterDesk() {
