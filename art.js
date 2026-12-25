@@ -34,6 +34,8 @@ const ART = (() => {
       browser: () => base('#5aa9ff', '#2453d6', C(24, 24, 13, 'none', 'stroke="#fff" stroke-width="2.4"') + E(24, 24, 6, 13, 'none', 'stroke="#fff" stroke-width="2"') + P('M11 24h26M13 17h22M13 31h22', 'none', 'stroke="#fff" stroke-width="1.8"')),
       photos: () => base('#ffc857', '#f2704e', R(10, 12, 28, 24, '#fff', 'rx="3"') + C(19, 19, 3.2, '#ffb02e') + P('M12 34l9-10 6 6 4-4 6 8z', '#3f8f6b')),
       client: () => base('#3b2d6b', '#120d26', P('M24 8l14 8v16l-14 8-14-8V16z', 'none', 'stroke="#41e0c0" stroke-width="2.4"') + C(24, 24, 6, 'none', 'stroke="#ff5c7a" stroke-width="2.4"') + P('M24 13v7M24 28v7M13 24h7M28 24h7', 'none', 'stroke="#ff5c7a" stroke-width="2"')),
+      memo: () => base('#fff1b8', '#f5c542', R(12, 10, 24, 28, '#fff', 'rx="3"') + R(12, 10, 24, 7, '#e8a51c', 'rx="3"') + P('M16 23h16M16 28h16M16 33h10', 'none', 'stroke="#c9b06a" stroke-width="2"')),
+      trash: () => base('#dfe6ee', '#9fb0c3', P('M15 17h18l-2 20H17z', '#fff') + P('M13 14h22M21 11h6M20 21l1 12M24 21v12M28 21l-1 12', 'none', 'stroke="#6d7f94" stroke-width="2.2" stroke-linecap="round"')),
     }[id]();
   };
 
@@ -101,7 +103,7 @@ const ART = (() => {
     s += T(210, 62, 13, 'CQDX  E-SPORTS  CLUB', '#8fa0d0', mid + ' letter-spacing="4"');
     s += T(213, 125, 50, '电竞社招新', '#ff5c7a', mid + ' font-weight="bold"') + T(210, 122, 50, '电竞社招新', '#fff', mid + ' font-weight="bold"');
     s += T(210, 164, 18, '五人成队，缺一不可', '#41e0c0', mid + ' letter-spacing="6"');
-    s += T(210, 446, 17, '注册社团论坛 · 领取战队客户端', '#e4e9f8', mid) + T(210, 476, 12, '9 月 15 日起 · 学生活动中心 302', '#8fa0d0', mid);
+    s += T(210, 446, 17, '注册社团论坛 · 领取战队客户端', '#e4e9f8', mid) + T(210, 476, 12, '9 月 13 日起 · 学生活动中心 302', '#8fa0d0', mid);
     return svg('0 0 420 560', s + T(390, 532, 7, `论坛邀请码 ${STORY.inviteCode}`, '#8d97b8', 'text-anchor="end"') + film(0, 0, 420, 560, .1, .25));
   };
 
@@ -126,7 +128,7 @@ const ART = (() => {
     const dash = y => P(`M62 ${y}H298`, 'none', 'stroke="#8a877f" stroke-dasharray="5 4"');
     let s = T(180, 70, 24, '老灶鸡公煲', '#2b2b2b', mid + ' font-weight="bold"') + T(180, 96, 12, '后门街 7 号', '#66645e', mid) + dash(114);
     s += T(62, 140, 14, '鸡公煲（微辣）  ×1', '#2b2b2b', mono) + T(62, 166, 14, '加年糕（赠）    ×1', '#2b2b2b', mono) + T(62, 192, 14, '加土豆          ×1', '#2b2b2b', mono) + dash(212);
-    s += T(62, 240, 14, '备注：给 07 带一份，多加年糕', '#2b2b2b', mono) + T(62, 290, 14, '下单时间：2022-09-17 01:40', '#2b2b2b', mono) + dash(312);
+    s += T(62, 240, 14, '备注：多加一份年糕，留给第五个人', '#2b2b2b', mono) + T(62, 290, 14, '下单时间：2022-09-17 01:40', '#2b2b2b', mono) + dash(312);
     s += T(62, 350, 16, '取餐人：', '#2b2b2b', mono) + T(132, 353, 24, '棉花', '#1c1c1c', `font-weight="bold" opacity="${reveal}"`);
     s += g(rad([[0, '#fff', 1], [.65, '#fff', .96], [1, '#fff', 0]]), u => E(168, 345, 84, 34, u, `opacity="${1 - reveal}"`));
     for (let x = 98, i = 0; x < 262; i++) { const w = [2, 1, 4, 1, 3][i % 5]; s += R(x, 400, w, 38, '#222'); x += w + 2; }
