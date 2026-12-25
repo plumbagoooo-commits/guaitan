@@ -13,6 +13,7 @@
   // ---------- 只在本次打开时有效的界面状态 ----------
   let activeChat = 'p';
   let readyShown = '';
+  let hintKey = '', hintReady = false, hintTimer = 0;
   let page = 'home'; // 论坛当前页
   let pageArg = '';
   let place = null; // 地图当前地点
@@ -75,6 +76,7 @@
       S.queue[who].shift();
       if (job.done) DONE[job.done]();
       save();
+      renderWin('chat');
       return pump(who);
     }
     running[who] = true;
@@ -119,13 +121,27 @@
     save();
   }
 
+  // 求助按钮：卡在同一个待办上一阵子才出现，和小p话没说完时收起，每个待办最多两条
+  const hintGoal = () => goals().find(x => x[0]);
+  function armHint(key) {
+    hintKey = key;
+    hintReady = false;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => { hintReady = true; renderWin('chat'); }, STORY.hintDelay);
+  }
+  function canHint() {
+    const g = hintGoal();
+    return !!g && hintReady && g[0] === hintKey && !S.ask.p && !S.queue.p.length && (S.hints[g[0]] || 0) < 2;
+  }
+
   function hint() {
-    const g = goals().find(x => x[0]);
-    if (!g) return push('p', 'them', '这会儿没什么要帮的吧，多聊两句也行');
+    if (!canHint()) return;
+    const g = hintGoal();
     const n = S.hints[g[0]] || 0;
     S.hints[g[0]] = n + 1;
+    armHint(g[0]);
     push('p', 'me', `帮我看看：${g[1]}`);
-    say('p', [STORY.hints[g[0]][Math.min(n, 1)]]);
+    say('p', [STORY.hints[g[0]][n]]);
   }
 
   // ---------- 进度 ----------
@@ -251,6 +267,8 @@
   let z = 10;
 
   function renderDesk() {
+    const key = hintGoal()?.[0] || '';
+    if (key !== hintKey) armHint(key);
     const unread = S.unread.p + S.unread.yy;
     $('#icons').innerHTML = Object.entries(APPS)
       .filter(([id]) => id !== 'client' || S.F.client)
@@ -463,7 +481,7 @@
         <div class="title">${typing ? '对方正在输入…' : name}</div>
         <div class="msgs">${msgs}</div>
         <div class="composer">
-          <div class="tools">${tools}${activeChat === 'p' ? '<button class="ghost" data-act="hint">求助小p</button>' : ''}</div>
+          <div class="tools">${tools}${activeChat === 'p' && canHint() ? '<button class="ghost" data-act="hint">求助小p</button>' : ''}</div>
           <div class="draft">${opts || '<span class="caret"></span>'}</div>
           <div class="send"><span>发送(S)</span></div>
         </div>

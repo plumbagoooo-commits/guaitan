@@ -3,6 +3,7 @@ const STORY = {
   inviteCode: 'DJ2025',
   albumPassword: '20220917',
   typingDelay: 700, // 对方每条消息的间隔（毫秒），调试时可改小
+  hintDelay: 60000, // 同一个待办卡多久（毫秒），“求助小p”才出现
 
   nights: {
     1: { date: '2025/09/15', time: '22:04', title: '第一晚 · 固定队友' },
