@@ -144,12 +144,30 @@
     say('p', [STORY.hints[g[0]][n]]);
   }
 
+  // ---------- 伊伊的朋友圈 ----------
+  const momentList = () => STORY.moments.filter(m => m.flag ? S.F[m.flag] : S.night >= m.night);
+  const newMoment = () => momentList().length > (S.seenMoments || 0);
+  const momentToast = () => toast('伊伊 发布了一条朋友圈', openMoments);
+
+  function openMoments() {
+    const list = momentList();
+    S.seenMoments = list.length;
+    save();
+    const el = makeWin('moments', '朋友圈', 460, 620);
+    el.querySelector('.body').innerHTML = `<div class="moments"><div class="cover"><strong>伊伊</strong>${ava('伊伊')}</div>${[...list].reverse().map(m => `<article>${ava('伊伊')}<div><strong>伊伊</strong><p>${m.text}</p>
+      ${m.photo ? `<figure class="hot" data-act="view" data-id="${m.photo}" data-name="朋友圈图片">${ART[m.photo]()}</figure>` : ''}
+      <small>${m.time || (m.night === S.night ? '刚刚' : day(m.night))}</small>${m.like ? `<div class="like">♡ ${m.like}</div>` : ''}</div></article>`).join('')}<p class="tip">朋友仅展示最近三天的朋友圈</p></div>`;
+    renderWin('chat');
+    renderDesk();
+  }
+
   // ---------- 进度 ----------
   const SUCCESS = /^(registered|sawPath|sawShop|sawEmpty|sawDate|ayou|restored|album|ck_)/;
 
   function set(flag) {
     if (S.F[flag]) return;
     S.F[flag] = true;
+    if (STORY.moments.some(m => m.flag === flag)) momentToast();
     if (SUCCESS.test(flag)) SFX.play('success', .45);
     if (flag === 'sawReceipt' || flag === 'sawChair') SFX.play('sting', .7);
     onFlag(flag);
@@ -204,7 +222,7 @@
       activeChat = 'yy';
       ask('wall');
     },
-    3: () => toast('伊伊 离线'),
+    3: () => { toast('伊伊 离线'); momentToast(); },
   };
 
   const ambient = () => SFX.ambient(S.night === 3 ? ['night', 'dread'] : ['night']);
@@ -279,7 +297,7 @@
       (canFinish() ? '<button data-act="finish">结束第一章</button>' : '');
     $('#apps').innerHTML = Object.entries(APPS)
       .filter(([id]) => id !== 'client' || S.F.client)
-      .map(([id, a]) => `<button class="app ${isOpen(id) ? 'run' : ''}" data-act="task" data-id="${id}" title="${a.name}">${ART.icon(id)}${id === 'chat' && unread ? '<b></b>' : ''}</button>`).join('');
+      .map(([id, a]) => `<button class="app ${isOpen(id) ? 'run' : ''}" data-act="task" data-id="${id}" title="${a.name}">${ART.icon(id)}${id === 'chat' && (unread || newMoment()) ? '<b></b>' : ''}</button>`).join('');
     // 浏览器最大化时便签被挡住，能睡觉或结束时另外提醒一次
     const ready = canSleep() ? '可以关机睡觉了' : canFinish() ? '可以结束第一章了' : '';
     if (ready && ready !== readyShown && browserCovers()) {
@@ -473,7 +491,7 @@
     const opts = pending ? ASKS[pending].opts.map((o, i) => `<button class="reply" data-act="choose" data-i="${i}">${preview(o.t)}</button>`).join('') : '';
     const tools = ['smile', 'folder', 'scissors', 'history'].map(g => `<i>${ART.glyph(g)}</i>`).join('');
     box.innerHTML = `<div class="chat">
-      <aside>${ava('棉花')}<i class="on">${ART.glyph('chat')}</i><i>${ART.glyph('contacts')}</i><i>${ART.glyph('star')}</i><i class="last">${ART.glyph('menu')}</i></aside>
+      <aside>${ava('棉花')}<i class="on">${ART.glyph('chat')}</i>${momentList().length ? `<button data-act="moments" title="朋友圈">${ART.glyph('moments')}${newMoment() ? '<b></b>' : ''}</button>` : ''}<i>${ART.glyph('contacts')}</i><i>${ART.glyph('star')}</i><i class="last">${ART.glyph('menu')}</i></aside>
       <nav><div class="search"><span>${ART.glyph('search')}搜索</span></div>${list}</nav>
       <div class="pane">
         <div class="title">${typing ? '对方正在输入…' : name}</div>
@@ -741,6 +759,7 @@
     contact: d => { activeChat = d.id; renderWin('chat'); renderDesk(); },
     choose: d => choose(+d.i),
     hint,
+    moments: openMoments,
     tab: d => { browserTab = d.id; renderWin('browser'); },
     page: d => { browserTab = 'forum'; page = d.id; pageArg = ''; renderWin('browser'); },
     post: d => { page = 'post'; pageArg = +d.i; renderWin('browser'); },

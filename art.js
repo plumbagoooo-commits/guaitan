@@ -46,6 +46,7 @@ const ART = (() => {
     folder: 'M3 7h6l2 2h10v10H3z',
     scissors: 'M6 9a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zm0 11a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8 8l12 10M8 16L20 6',
     history: 'M4 5h16v11H10l-5 4v-4H4z',
+    moments: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3l4 8M21 12l-8 4M12 21l-4-8M3 12l8-4',
     search: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20',
   };
   const glyph = name => svg('0 0 24 24', P(GLYPHS[name], 'none', 'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"'));
@@ -104,11 +105,14 @@ const ART = (() => {
     return svg('0 0 420 560', s + T(390, 532, 7, `论坛邀请码 ${STORY.inviteCode}`, '#8d97b8', 'text-anchor="end"') + film(0, 0, 420, 560, .1, .25));
   };
 
+  // 朋友圈配图：招新海报底图里的五个位置
+  const chairs = () => svg('0 400 900 440', image('poster_art', 900, 1200));
+
   const honor = () => {
     let s = g(lin([[0, '#1b2147'], [1, '#090b16']]), u => R(0, 0, 640, 360, u)) + glow(320, 66, 170, '#ffb93d', .5);
     for (const d of [-1, 1]) s += P(`M${320 + d * 86} 62l${d * 150} -22v10l${-d * 150} 22z`, '#ffd35c', 'opacity=".7"');
     s += T(320, 76, 46, '胜 利', '#ffd35c', mid + ' font-weight="bold"') + T(320, 108, 15, '五人开黑 · 第一胜', '#9fe0d6', mid + ' letter-spacing="3"');
-    ['07', '阿北', '小满', '石头', '（补位）'].forEach((n, i) => {
+    ['07', '阿哲', '小满', '石头', '（补位）'].forEach((n, i) => {
       const y = 126 + i * 36;
       s += R(110, y, 420, 30, i === 4 ? '#2a1f3d' : '#1c2444', 'rx="4"') + R(110, y, 4, 30, i === 4 ? '#ff5c7a' : '#41e0c0') + T(134, y + 20, 14, n, '#e6e9f5') +
         T(440, y + 20, 13, ['18 / 6', '12 / 9', '10 / 7', '9 / 11', '— / —'][i], '#aab3d6');
@@ -155,5 +159,5 @@ const ART = (() => {
   const preload = () => ['wallpaper', 'poster_art', 'avatar_p', 'avatar_yy', 'avatar_mh', 'junxun', 'couple', 'alley_2022', 'alley_2025', 'backgate_2022', 'backgate_2025', 'b3_2025', 'canteen_2022', 'canteen_2025', 'court_2025', 'dorm_2025', 'express_2025', 'gate_2025', 'library_2025', 'crew_2022', 'crew_2022_b', 'crew_2023', 'crew_2024', 'receipt_blank']
     .forEach(n => { new Image().src = `img/${n}.jpg`; });
 
-  return { icon, glyph, avatar, wallpaper, map, places, poster, honor, street, crop, junxun, couple, wall, crew, receipt, preload };
+  return { icon, glyph, avatar, wallpaper, map, places, poster, honor, chairs, street, crop, junxun, couple, wall, crew, receipt, preload };
 })();
