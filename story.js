@@ -331,7 +331,7 @@ const STORY = {
   // after：什么时候出现；done：什么时候划掉；hints：求助小p得到的 [轻提示, 明提示]
   goals: {
     1: [
-      { id: 'join', text: '加入学校的电竞社', done: 'registered', hints: ['海报上的字不会白印', '把招新海报放大，看右下角那行小字'] },
+      { id: 'join', text: '加入学校的电竞社', done: 'registered' },
       { id: 'hello', text: '让社里的人认识我', after: 'registered', done: 'hello', hints: ['社长不是置顶了一个新人必读吗', '论坛上面的“新人任务”，第一件就是发报到帖'] },
       { id: 'client', text: '做完新人任务，拿到客户端', after: 'hello', done: 'client', hints: ['先认招牌和灯架，跟照片对', '校园地图点地点看街景：球场、快递站、后门街，挨个打卡，再回新人任务下载'] },
       { id: 'match', text: '打第一把', after: 'client', done: 'match1', hints: ['客户端装好了就开一把呗', '桌面打开战队客户端，点开始匹配'] },
