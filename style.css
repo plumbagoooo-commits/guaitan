@@ -168,7 +168,7 @@ mark { background: #ffe9a8; color: inherit; border-radius: 2px; }
 .mini small { display: block; color: var(--muted); font-size: 12px; }
 .tip { color: var(--muted); font-size: 12px; margin: 8px 0; text-align: center; }
 h3 { margin-bottom: 8px; }
-.err { color: #d33; min-height: 1.6em; white-space: pre-line; }
+.err { color: #d33; min-height: 1.6em; }
 .none { padding: 110px 20px; text-align: center; color: #6b7280; }
 .none h2 { margin-bottom: 10px; font-weight: 400; font-size: 28px; }
 .sbox { display: flex; gap: 6px; }

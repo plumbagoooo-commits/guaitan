@@ -720,11 +720,7 @@
       set('registered');
       go('bbs/task');
     },
-    admin: () => {
-      const v = $('#apwd').value.trim();
-      if (!v) return fail('请填写密码');
-      fail(v === STORY.adminPassword ? '密码正确，但该账号正在使用中\n登录于 2022-12-05 02:47，未下线' : '密码错误');
-    },
+    admin: () => fail($('#apwd').value.trim() ? '密码错误' : '请填写密码'),
     hello: d => { S.hello = { i: +d.i, at: stamp() }; set('hello'); toast('帖子发出去了', () => go('bbs/post/hello')); },
     reply: d => { S.posted[d.id] = { i: +d.i, at: stamp() }; save(); renderWin('browser'); },
     checkin: d => {

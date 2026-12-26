@@ -116,7 +116,7 @@ const WEB = (() => {
       return ['新生杯报名表', frame('', `<div class="card signup"><h3>新生杯报名表</h3><p>队名：CQDX 战队　填表人：棉花 0117</p><p class="mini">填写五位队员的社员编号，编号见${link('bbs/roster', '社员名册')}。</p>
         ${['一', '二', '三', '四', '五'].map((n, i) => `<label>第${n}位<input data-enter="signup" data-n="${i}" maxlength="6" placeholder="${i === 4 ? '没有可以不填' : '编号'}"></label>`).join('')}<button class="primary" data-act="signup">提交</button><p class="err" id="err"></p></div>`)];
     },
-    admin: () => ['管理员登录', frame('', `<div class="form"><h3>管理员登录</h3><p>密码提示：论坛开张那天（8 位数字）</p><label>账号<input value="管理员" disabled></label><label>密码<input id="apwd" class="secret" data-enter="admin" maxlength="8" autocomplete="off"></label><button class="primary" data-act="admin">登录</button><p class="err" id="err"></p></div>`)],
+    admin: () => ['管理员登录', frame('', `<div class="form"><h3>管理员登录</h3><label>账号<input value="管理员" disabled></label><label>密码<input id="apwd" class="secret" data-enter="admin" autocomplete="off"></label><button class="primary" data-act="admin">登录</button><p class="err" id="err"></p></div>`)],
     pm: () => ['私信', frame('pm', `<div class="card"><h3>私信</h3>${[...myPms()].reverse().map(m => `<div class="floor">${ava(m.by)}<div>${m.by === '系统' ? '<strong>系统</strong>' : who(m.by)}<small>${day(m.at)}</small>${fmt(m.text)}</div></div>`).join('')}</div>`)],
     search: () => {
       const words = terms(q.get('q'));
