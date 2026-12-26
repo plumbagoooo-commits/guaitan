@@ -3,6 +3,7 @@ const STORY = {
   inviteCode: 'DJ2025',
   studentNo: '2025040317',
   albumPassword: '20220917',
+  adminPassword: '20220820', // 论坛开张那天，见 1003 号帖
   speed: 1, // 对方打字和对局播报的快慢，1 为正常，调试时可改小
   hintDelay: 60000, // 同一个待办卡多久（毫秒），“求助小p”才出现
 
