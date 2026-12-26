@@ -48,15 +48,32 @@ const WEB = (() => {
   const byLast = (a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (a.last < b.last ? 1 : -1);
   const myPms = () => WORLD.pms.filter(m => on(m.at, m));
 
+  // 顶部横幅，注册页没有搜索和导航
+  const head = (extra = '', nav = '') => `<div class="b-head"><div class="b-in"><div class="b-title">${ART.icon('client')}<div><strong>重庆电讯电竞社</strong><small>CQDX E-SPORTS CLUB · 五人成队，缺一不可</small></div>${extra}</div>${nav}</div></div>`;
   function frame(tab, main, side = '') {
     const unread = myPms().length - (S.seenPm || 0);
     const nav = [['', '首页'], ['task', '新人任务'], ['roster', '社员名册'], ['photos', '历年合照'], ['pm', `私信${unread > 0 ? `<b>${unread}</b>` : ''}`]];
-    return `<div class="bbs"><div class="site"><div><strong>重庆电讯电竞社</strong><small>CQDX E-SPORTS CLUB · 社员论坛</small></div>${searchBox('bbs/search', '搜帖子、社员、编号')}</div>
-      <div class="nav">${nav.map(([id, n]) => link('bbs' + (id && '/' + id), n, tab === id ? 'on' : '')).join('')}<span>${link('bbs/u/0117', '棉花 · 0117', '')}${link('bbs/admin', '管理员登录', 'adm')}</span></div>
-      ${side ? `<div class="cols"><div>${main}</div><aside>${side}</aside></div>` : main}</div>`;
+    return `<div class="bbs">${head(searchBox('bbs/search', '搜帖子、社员、编号'), `<div class="b-nav">${nav.map(([id, n]) => link('bbs' + (id && '/' + id), n, tab === id ? 'on' : '')).join('')}<span>${link('bbs/admin', '管理员登录', 'adm')}${link('bbs/u/0117', `${ava('棉花')}棉花 · 0117`, 'me')}</span></div>`)}
+      <div class="b-in b-body">${side ? `<div class="cols"><div>${main}</div><aside>${side}</aside></div>` : main}</div></div>`;
   }
+  const BOARDS = { notice: ['📢', '社团通知'], team: ['🎮', '缺人喊一声'], chat: ['☕', '随便聊聊'], trade: ['⌨️', '闲置转让'], hole: ['🌙', '匿名说话'] };
+  const nick = name => name || '　　';
+  const count = name => posts().reduce((n, p) => n + (p.by === name) + p.replies.filter(r => r[0] === name).length, 0);
+  const views = p => 40 + parseInt(p.id, 10) % 97 + p.replies.length * 23 || 46;
+  const boxes = {
+    recent: () => `<div class="box"><h4>最新回复</h4>${posts().flatMap(p => p.replies.map(r => [r, p])).sort((a, c) => a[0][1] < c[0][1] ? 1 : -1).slice(0, 6).map(([r, p]) => `<div class="b-rec">${ava(r[0])}<div>${link('bbs/post/' + p.id, esc(plain(r[2])).slice(0, 34) || '……')}<small>${nick(r[0])} · ${day(r[1])}</small></div></div>`).join('')}</div>`,
+    online: () => {
+      const list = Object.keys(WORLD.users).filter(n => n && seen(n) === now.slice(0, 10));
+      return `<div class="box"><h4>今天来过<b>${list.length} 人，隐身 1 人</b></h4><div class="b-faces">${list.map(n => link('bbs/u/' + uno(n), `${ava(n)}<small>${n}</small>`, '')).join('')}</div></div>`;
+    },
+    me: () => `<div class="box b-me">${ava('棉花')}<div><strong>棉花</strong><small>编号 0117 · 新社员</small></div><p><span><b>${count('棉花')}</b>发言</span><span><b>${+now.slice(8, 10) - 12}</b>入社天数</span><span>${link('bbs/pm', `<b>${myPms().length}</b>私信`, '')}</span></p></div>`,
+  };
   const searchBox = (target, tip) => `<div class="sbox"><input data-enter="search" data-target="${target}" value="${esc(q.get('q') || '')}" placeholder="${tip}"><button data-act="search">搜索</button></div>`;
-  const row = p => `<li class="hot" data-act="go" data-url="bbs/post/${p.id}">${ava(p.by)}<span class="main">${p.pin ? '<span class="tag">置顶</span>' : `<span class="tag b">${WORLD.boards[p.board]}</span>`}${p.title}<small>${p.by || '　　'} · ${day(p.at)}</small></span><span class="cnt">${p.replies.length}<small>回复</small></span><span class="last">${p.replies.length ? p.replies[p.replies.length - 1][0] || '　　' : '—'}<small>${day(p.last)}</small></span></li>`;
+  const row = p => {
+    const r = p.replies[p.replies.length - 1];
+    return `<li class="hot${p.pin ? ' pin' : ''}" data-act="go" data-url="bbs/post/${p.id}">${ava(p.by)}<div class="main"><h4>${p.pin ? '<span class="tag">置顶</span>' : ''}<span class="tag b t-${p.board}">${WORLD.boards[p.board]}</span>${p.title}${p.photo ? '<span class="tag img">图</span>' : ''}${p.replies.length > 5 ? '<span class="tag fire">热</span>' : ''}</h4><p>${esc(plain(p.body))}</p><small>${nick(p.by)} · ${day(p.at)}</small></div>
+      <div class="cnt"><b>${p.replies.length}</b><small>回复</small></div><div class="cnt"><b>${views(p)}</b><small>浏览</small></div><div class="last">${r ? `${ava(r[0])}<div>${nick(r[0])}<small>${day(p.last)}</small></div>` : '<small>还没有回复</small>'}</div></li>`;
+  };
 
   const bbs = {
     '': () => {
@@ -65,31 +82,36 @@ const WEB = (() => {
       const list = posts().filter(p => (!b || p.board === b) && (!y || p.at.startsWith(y))).sort(byLast);
       const pages = Math.ceil(list.length / size);
       const chips = (all, cur, make) => all.map(([id, n]) => link(make(id), n, 'chip' + (id === cur ? ' on' : ''))).join('');
-      const recent = posts().flatMap(p => p.replies.map(r => [r, p])).sort((a, c) => a[0][1] < c[0][1] ? 1 : -1).slice(0, 6);
-      const side = `<div class="box"><h4>社团公告</h4><p>活动室 302 晚上 22:30 锁门，走之前关灯关机关窗</p></div>
-        <div class="box"><h4>最新回复</h4>${recent.map(([r, p]) => `<p class="mini">${link('bbs/post/' + p.id, esc(plain(r[2])).slice(0, 22) || '……')}<small>${r[0] || '　　'} · ${day(r[1])}</small></p>`).join('')}</div>
-        <div class="box"><h4>论坛统计</h4><p>社员 117 · 主题 ${posts().length}<br>欢迎新社员 ${link('bbs/u/0117', '棉花')}</p></div>`;
-      return ['首页', frame('', `<div class="chips">${chips([['', '全部'], ...Object.entries(WORLD.boards)], b, id => url(id, y))}<i></i>${chips([['', '全部年份'], ['2025', '2025'], ['2024', '2024'], ['2023', '2023'], ['2022', '2022']], y, id => url(b, id))}</div>
-        <ul class="posts">${list.slice((page - 1) * size, page * size).map(row).join('') || '<li>这里还没有帖子</li>'}</ul>
+      const all = posts(), side = `${boxes.me()}<div class="box b-notice"><h4>📌 社团公告</h4><p>活动室 302 晚上 22:30 锁门，走之前关灯关机关窗</p></div>${boxes.recent()}${boxes.online()}
+        <div class="box"><h4>论坛统计</h4><p>社员 117 · 主题 ${all.length} · 回复 ${all.reduce((n, p) => n + p.replies.length, 0)}<br>欢迎新社员 ${link('bbs/u/0117', '棉花')}</p></div>`;
+      return ['首页', frame('', `<div class="b-boards">${Object.entries(BOARDS).map(([id, [icon, tip]]) => link(url(id === b ? '' : id, y), `<i>${icon}</i><span><strong>${WORLD.boards[id]}</strong><small>${tip}</small></span><b>${all.filter(p => p.board === id).length}</b>`, `t-${id}${id === b ? ' on' : ''}`)).join('')}</div>
+        <div class="b-list"><header><h3>${b ? WORLD.boards[b] : '全部帖子'}<small>${list.length} 个主题</small></h3><div class="chips">${b ? link(url('', y), '看全部版块', 'chip') : ''}${chips([['', '全部年份'], ['2025', '2025'], ['2024', '2024'], ['2023', '2023'], ['2022', '2022']], y, id => url(b, id))}</div></header>
+        <ul class="posts">${list.slice((page - 1) * size, page * size).map(row).join('') || '<li>这里还没有帖子</li>'}</ul></div>
         ${pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => link(url(b, y, i + 1), i + 1, 'chip' + (i + 1 === page ? ' on' : ''))).join('')}</div>` : ''}`, side)];
     },
     post: id => {
       const p = posts().find(x => x.id === id);
       if (!p) return lost();
-      const floor = (name, at, text, tag, extra = '') => `<div class="floor">${ava(name)}<div>${who(name)}<small>${tag}${day(at)}</small>${fmt(text)}${extra}</div></div>`;
+      // 左边是发言的人，右边是内容
+      const floor = (name, at, text, tag, extra = '') => {
+        const u = WORLD.users[name];
+        return `<div class="fl"><div class="fu">${ava(name)}${who(name)}${name === p.by ? '<span class="tag">楼主</span>' : ''}${u?.role ? `<span class="tag b">${u.role}</span>` : ''}${u ? `<small>${u.reg.slice(0, 4)} 年入社<br>发言 ${count(name)}</small>` : ''}</div><div class="fc"><div class="fm"><time>${at}</time><span>${tag}</span></div>${fmt(text)}${extra}${u?.sign && !u.sign.startsWith('（') ? `<div class="sign">${u.sign}</div>` : ''}</div></div>`;
+      };
       const photo = p.photo ? `<figure class="hot" data-act="view" data-id="${p.photo}" data-name="第一胜.png">${ART[p.photo]()}</figure>` : '';
-      const say = p.say && !S.posted[p.id] ? `<div class="reply"><h4>回复这个帖子</h4>${p.say.map((t, i) => `<button data-act="reply" data-id="${p.id}" data-i="${i}">${t}</button>`).join('')}</div>` : '';
-      return [p.title, frame('', `<p class="crumb">${link('bbs', '首页')} › ${link('bbs?b=' + p.board, WORLD.boards[p.board])}</p>
-        <article class="thread"><h2>${p.title}</h2>${floor(p.by, p.at, p.body, '楼主 · ', photo + (id === '2140' ? grab('quote') : ''))}</article>
-        <article class="thread"><h4>${p.replies.length} 条回复</h4>${p.replies.map((r, i) => floor(r[0], r[1], r[2], `${i + 2} 楼 · `)).join('') || '<p class="tip">还没有人回复</p>'}</article>${say}`)];
+      const say = p.say && !S.posted[p.id] ? `<div class="reply"><h4>${ava('棉花')}回复这个帖子</h4>${p.say.map((t, i) => `<button data-act="reply" data-id="${p.id}" data-i="${i}">${t}</button>`).join('')}</div>` : '';
+      const more = posts().filter(x => x.board === p.board && x.id !== p.id).sort((a, b) => a.last < b.last ? 1 : -1).slice(0, 6);
+      return [p.title, frame('', `<p class="crumb">${link('bbs', '首页')} › ${link('bbs?b=' + p.board, WORLD.boards[p.board])} › 正文</p>
+        <article class="thread"><header><h2><span class="tag b t-${p.board}">${WORLD.boards[p.board]}</span>${p.title}</h2><small>${p.replies.length} 条回复 · ${views(p)} 次浏览</small></header>${floor(p.by, p.at, p.body, '1 楼', photo + (id === '2140' ? grab('quote') : ''))}
+        ${p.replies.map((r, i) => floor(r[0], r[1], r[2], `${i + 2} 楼`)).join('') || '<p class="tip">还没有人回复</p>'}</article>${say}`,
+      `<div class="box"><h4>${BOARDS[p.board][0]} ${WORLD.boards[p.board]}版的其他帖子</h4>${more.map(x => `<div class="b-rec">${ava(x.by)}<div>${link('bbs/post/' + x.id, x.title)}<small>${nick(x.by)} · ${x.replies.length} 回复</small></div></div>`).join('')}</div>${boxes.recent()}`)];
     },
     u: no => {
       const name = Object.keys(WORLD.users).find(k => WORLD.users[k].no === no);
       if (name === undefined) return ['没有这个编号', frame('', `<div class="box"><p>没有编号为 ${esc(no)} 的社员。</p></div>`)];
       const u = WORLD.users[name], mine = posts().filter(p => p.by === name).sort((a, b) => a.at < b.at ? 1 : -1);
       const said = posts().flatMap(p => p.replies.filter(r => r[0] === name).map(r => [r, p])).sort((a, b) => a[0][1] < b[0][1] ? 1 : -1);
-      return [`${name || '　　'} 的主页`, frame('', `<div class="card user">${ava(name)}<div><h2>${name || '　　'}<small>编号 ${u.no}</small>${u.role ? `<span class="tag">${u.role}</span>` : ''}</h2>
-        <p>${u.sign || (name ? '' : '（该用户没有昵称）')}</p><small>注册于 ${u.reg} · 最后登录 ${seen(name)}</small></div></div>
+      return [`${name || '　　'} 的主页`, frame('', `<div class="card user"><div class="cover-b"></div>${ava(name)}<div><h2>${name || '　　'}<small>编号 ${u.no}</small>${u.role ? `<span class="tag">${u.role}</span>` : ''}</h2>
+        <p>${u.sign || (name ? '' : '（该用户没有昵称）')}</p><small>注册于 ${u.reg} · 最后登录 ${seen(name)}</small></div><p class="nums"><span><b>${mine.length}</b>帖子</span><span><b>${said.length}</b>回复</span></p></div>
         <article class="thread"><h4>发过的帖子 · ${mine.length}</h4>${name === '阿柚' && S.F.digging ? `<p class="note">棉花：${S.F.ayou ? '从 2024 年 10 月 8 日起，她的“～”再也没有出现过。' : '从哪一篇起，她像换了个人？'}</p>` : ''}${mine.map(p => `<p class="mini">${name === '阿柚' && S.F.digging && !S.F.ayou ? `<button data-act="pickayou" data-id="${p.id}">从这篇起</button>` : ''}${link('bbs/post/' + p.id, p.title)}<small>${p.at}</small></p>`).join('') || '<p class="tip">没有发过帖子</p>'}<p class="err" id="err"></p></article>
         <article class="thread"><h4>回复过的帖子 · ${said.length}</h4>${said.map(([r, p]) => `<p class="mini">${link('bbs/post/' + p.id, esc(plain(r[2])))}<small>${r[1]} · 在《${p.title}》</small></p>`).join('') || '<p class="tip">没有回复过</p>'}</article>`)];
     },
@@ -101,8 +123,7 @@ const WEB = (() => {
         step(2, done, '认识校园', `<p>三张照片各拍了校园的一角。在${link('map', '校园地图')}的街景里找到它们，点“在这里打卡”。</p><div class="grid">${CHECKINS.map(c => `<figure>${ART.crop(c)}<figcaption>${F['ck_' + c] ? '✅ 已打卡' : '未打卡'}</figcaption></figure>`).join('')}</div>`) +
         step(3, F.client, '下载战队客户端', F.client ? '<p>已安装到桌面。人不够时会自动补位。</p>' : S.hello && done ? '<button class="primary" data-act="download">下载战队客户端</button>' : '<p>前两件事做完后开放下载。</p>'))];
     },
-    roster: () => ['社员名册', frame('roster', `<div class="card"><h3>社员名册（节选）</h3><p class="mini">2023 年起编号改为四位。毕业社员保留编号。</p><table><tr><th>编号</th><th>昵称</th><th>入社</th><th>最后登录</th></tr>
-      ${Object.entries(WORLD.users).map(([n, u]) => `<tr><td>${u.no}</td><td>${link('bbs/u/' + u.no, n || '　　')}</td><td>${u.reg}</td><td>${seen(n)}</td></tr>`).join('')}</table></div>`)],
+    roster: () => ['社员名册', frame('roster', `<div class="card b-roster"><h3>社员名册（节选）</h3><p class="mini">2023 年起编号改为四位。毕业社员保留编号。</p>${['2022', '2023', '2024', '2025'].map(y => `<h4>${y} 年入社</h4><div class="b-people">${Object.entries(WORLD.users).filter(([, u]) => u.reg.startsWith(y)).map(([n, u]) => link('bbs/u/' + u.no, `${ava(n)}<span><strong>${nick(n)}</strong><b>${u.no}</b>${u.role ? `<em>${u.role}</em>` : ''}<small>${u.sign || '　'}</small><small>最后登录 ${seen(n)}</small></span>`, '')).join('')}</div>`).join('')}</div>`)],
     photos: () => ['历年合照', frame('photos', `<div class="card"><h3>历年合照</h3><div class="grid">${[2022, 2023, 2024].map(y => `<figure class="hot" data-act="crew" data-y="${y}">${ART.crew(y)}<figcaption>${y}</figcaption></figure>`).join('')}</div><p class="mini">2025 年的合照等人齐了再拍</p>${S.F.sawChair ? '<p class="note">棉花：2022 年只有四个人。第五把椅子上，挂着耳机。</p>' : ''}</div>
       <div class="card"><h4>附件索引（原帖已删除的）</h4><p class="mini">2022秋/0917_小票_07.jpg ${grab('file')}${S.F.restored ? link('bbs/album', '打开所在相册') : ''}</p><p class="mini">2023春/活动室漏水_01.jpg</p><p class="mini">2023秋/主任实习照_糊的.jpg</p></div>`)],
     album: () => {
@@ -125,12 +146,12 @@ const WEB = (() => {
       const none = words.length && !people.length && !list.length;
       return ['搜索', frame('', `${words.length ? `<p class="crumb">“${esc(q.get('q'))}” 找到 ${people.length} 位社员，${list.length} 个帖子</p>` : '<p class="crumb">输入关键词，帖子、回复、社员编号都能搜</p>'}
         ${people.map(([n, u]) => `<div class="card user small">${ava(n)}<div>${link('bbs/u/' + u.no, `${n || '　　'} ${u.no}`)}<small>${u.sign}</small></div></div>`).join('')}
-        ${snapshot(words)}${list.map(p => `<div class="result">${link('bbs/post/' + p.id, mark(p.title, words))}<p>${snippet(postText(p), words)}</p><small>${p.by || '　　'} · ${p.at}</small></div>`).join('')}
+        ${none || !words.length ? '' : '<div class="card">'}${snapshot(words)}${list.map(p => `<div class="result">${link('bbs/post/' + p.id, mark(p.title, words))}<p>${snippet(postText(p), words)}</p><small>${p.by || '　　'} · ${p.at}</small></div>`).join('')}${none || !words.length ? '' : '</div>'}
         ${none ? '<div class="box"><p>没有找到相关内容。换个词试试，人名、店名、日期、编号都可以。</p></div>' : ''}`)];
     },
   };
 
-  const register = () => ['社员注册', `<div class="bbs"><div class="site"><div><strong>重庆电讯电竞社</strong><small>CQDX E-SPORTS CLUB · 社员论坛</small></div></div>
+  const register = () => ['社员注册', `<div class="bbs">${head()}
     <div class="form"><h3>社员注册</h3><p>本论坛仅限社员浏览</p><label>昵称<input value="棉花" disabled></label><label>邀请码<input id="code" data-enter="register" placeholder="见招新海报"></label><button class="primary" data-act="register">注册</button><p class="err" id="err"></p></div></div>`];
 
   // 被删帖子的三块碎片，第五晚开始才看得出是线索
