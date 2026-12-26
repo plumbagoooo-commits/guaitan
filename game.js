@@ -720,6 +720,13 @@
       set('registered');
       go('bbs/task');
     },
+    login: () => {
+      const v = $('#user').value.trim();
+      if (!v || !$('#upwd').value) return fail('请填写账号和密码');
+      if (v === '伊伊') return fail('该账号正在使用中。上次下线：无记录');
+      if (v === '棉花' || v === '0117') return fail('当前登录的就是这个账号');
+      fail(Object.entries(WORLD.users).some(([n, u]) => n === v || u.no === v) ? '密码错误' : '账号不存在');
+    },
     hello: d => { S.hello = { i: +d.i, at: stamp() }; set('hello'); toast('帖子发出去了', () => go('bbs/post/hello')); },
     reply: d => { S.posted[d.id] = { i: +d.i, at: stamp() }; save(); renderWin('browser'); },
     checkin: d => {

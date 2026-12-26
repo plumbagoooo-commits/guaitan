@@ -52,7 +52,7 @@ const WEB = (() => {
     const unread = myPms().length - (S.seenPm || 0);
     const nav = [['', '首页'], ['task', '新人任务'], ['roster', '社员名册'], ['photos', '历年合照'], ['pm', `私信${unread > 0 ? `<b>${unread}</b>` : ''}`]];
     return `<div class="bbs"><div class="site"><div><strong>重庆电讯电竞社</strong><small>CQDX E-SPORTS CLUB · 社员论坛</small></div>${searchBox('bbs/search', '搜帖子、社员、编号')}</div>
-      <div class="nav">${nav.map(([id, n]) => link('bbs' + (id && '/' + id), n, tab === id ? 'on' : '')).join('')}<span>${link('bbs/u/0117', '棉花 · 0117', '')}</span></div>
+      <div class="nav">${nav.map(([id, n]) => link('bbs' + (id && '/' + id), n, tab === id ? 'on' : '')).join('')}<span>${link('bbs/u/0117', '棉花 · 0117', '')}${link('bbs/login', '切换账号', 'swap')}</span></div>
       ${side ? `<div class="cols"><div>${main}</div><aside>${side}</aside></div>` : main}</div>`;
   }
   const searchBox = (target, tip) => `<div class="sbox"><input data-enter="search" data-target="${target}" value="${esc(q.get('q') || '')}" placeholder="${tip}"><button data-act="search">搜索</button></div>`;
@@ -116,6 +116,7 @@ const WEB = (() => {
       return ['新生杯报名表', frame('', `<div class="card signup"><h3>新生杯报名表</h3><p>队名：CQDX 战队　填表人：棉花 0117</p><p class="mini">填写五位队员的社员编号，编号见${link('bbs/roster', '社员名册')}。</p>
         ${['一', '二', '三', '四', '五'].map((n, i) => `<label>第${n}位<input data-enter="signup" data-n="${i}" maxlength="6" placeholder="${i === 4 ? '没有可以不填' : '编号'}"></label>`).join('')}<button class="primary" data-act="signup">提交</button><p class="err" id="err"></p></div>`)];
     },
+    login: () => ['切换账号', frame('', `<div class="form"><h3>切换账号</h3><p>当前账号：棉花 0117</p><label>账号<input id="user" data-enter="login" autocomplete="off" placeholder="昵称或编号"></label><label>密码<input id="upwd" class="secret" data-enter="login" autocomplete="off"></label><button class="primary" data-act="login">登录</button><p class="err" id="err"></p></div>`)],
     pm: () => ['私信', frame('pm', `<div class="card"><h3>私信</h3>${[...myPms()].reverse().map(m => `<div class="floor">${ava(m.by)}<div>${m.by === '系统' ? '<strong>系统</strong>' : who(m.by)}<small>${day(m.at)}</small>${fmt(m.text)}</div></div>`).join('')}</div>`)],
     search: () => {
       const words = terms(q.get('q'));
