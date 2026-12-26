@@ -162,8 +162,19 @@ const ART = (() => {
   const receipt = (reveal = 0) => svg('0 0 1024 1536', image('receipt_blank', 1024, 1536) + `<g transform="translate(5.7 8) scale(2.78 2.9)">${receiptInk(reveal)}</g>`);
 
   // 标题画面时先把图片读进缓存，游戏里切换时不闪
+  // 战队客户端：角色立牌、小地图。图片在第一次打开客户端时才加载
+  const AGENTS = { '棉花': 'c_mh', '阿北': 'c_ab', '小鱼干': 'c_xyg', '老K': 'c_lk', '伊伊': 'c_yy' };
+  const agent = name => `<img src="img/${AGENTS[name]}.jpg" alt="">`;
+  const MINI = {
+    '旧仓库': '<path d="M8 12h84v76H8z"/><path class="w" d="M8 44h30M54 44h38M54 12v20M30 58h14v10H30zM56 60h22v8H56zM66 22h16v8H66z"/>',
+    '天台': '<path d="M12 18h76v68H12z"/><path class="w" d="M30 34h20v18H30zM68 24h20v20M12 64h26M52 64h20M44 76h14"/>',
+    '雨巷': '<path d="M36 6h28v30h26v24H64v34H36V60H10V36h26z"/><path class="w" d="M36 48h10M54 66h10M42 22h10M74 48h16"/>',
+  };
+  const mini = map => `<svg viewBox="0 0 100 100">${MINI[map]}</svg>`;
+  const preloadFps = () => [...Object.keys(STORY.scenes).map(k => k + '.jpg'), ...Object.values(AGENTS).map(k => k + '.jpg'), 'c_lobby.jpg', 's_gun.webp', 's_foe1.webp', 's_foe2.webp'].forEach(n => { new Image().src = `img/${n}`; });
+
   const preload = () => ['s_bingfen', 's_bantang', 's_laozao', 's_shaguo', 's_print', 's_hair', 'n_rain', 'n_smell', 'n_night', 'n_laozao', 'r_1', 'r_2', 'r_3', 'wallpaper', 'poster_art', 'avatar_p', 'avatar_yy', 'avatar_mh', 'junxun', 'couple', 'alley_2022', 'alley_2025', 'backgate_2022', 'backgate_2025', 'b3_2025', 'canteen_2022', 'canteen_2025', 'court_2025', 'dorm_2025', 'express_2025', 'gate_2025', 'library_2025', 'crew_2022', 'crew_2022_b', 'crew_2023', 'crew_2024', 'receipt_blank', ...Object.entries(WORLD.users).filter(([n, u]) => n !== '棉花' && u.no !== '07').map(([, u]) => `u_${u.no}`)]
     .forEach(n => { new Image().src = `img/${n}.jpg`; });
 
-  return { icon, glyph, avatar, wallpaper, map, places, poster, honor, chairs, street, crop, junxun, couple, wall, crew, receipt, preload };
+  return { icon, glyph, avatar, wallpaper, map, places, poster, honor, chairs, street, crop, junxun, couple, wall, crew, receipt, preload, agent, mini, preloadFps };
 })();

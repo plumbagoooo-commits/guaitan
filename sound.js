@@ -4,6 +4,7 @@ const SFX = (() => {
   let muted = localStorage.getItem(KEY) === '1';
   const clips = {};
   for (const n of ['message', 'send', 'click', 'notify', 'match', 'success', 'error', 'glitch', 'sting', 'typing']) clips[n] = new Audio(`audio/${n}.ogg`);
+  for (const n of ['shot', 'reload']) clips[n] = new Audio(`audio/${n}.wav`);
   const loop = (file, volume) => Object.assign(new Audio(`audio/${file}`), { loop: true, volume });
   const loops = { night: loop('night.mp3', .22), dread: loop('dread.ogg', .18) };
   let wanted = [];

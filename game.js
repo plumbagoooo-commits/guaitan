@@ -180,7 +180,7 @@
     browser: { name: '浏览器', w: 860, h: 560, render: renderBrowser },
     photos: { name: '相册', w: 880, h: 580, render: renderPhotos },
     memo: { name: '备忘录', w: 720, h: 500, render: box => renderNotes(box, memoList(), openMemo, 'memo') },
-    client: { name: '战队客户端', w: 960, h: 640, render: renderClient },
+    client: { name: '战队客户端', get w() { return Math.min(1500, Math.max(980, innerWidth * .72)); }, get h() { return this.w * .65; }, render: renderClient },
     trash: { name: '回收站', w: 720, h: 460, render: box => renderNotes(box, STORY.trash, openTrash, 'trashitem') },
   };
   const hasApp = id => id !== 'client' || S.F.client;
@@ -546,7 +546,11 @@
   const resultTable = (m, hide) => `<table class="result"><tr><th>队员</th><th>击杀 / 阵亡</th></tr>${m.rows.map(([n, k], i) => `<tr data-row="${i}">${hide && n === '伊伊' ? '<td>&nbsp;</td><td></td>' : `<td>${ava(n)}${n}</td><td>${k}</td>`}</tr>`).join('')}</table>`;
   const MATES = [['棉花', '0117'], ['阿北', '0092'], ['小鱼干', '0104'], ['老K', '0088']];
 
+  const standee = (n, sub, cls = '') => `<div class="agent ${cls}"><div class="art">${ART.agent(n)}</div><strong>${n}</strong><small>${sub}</small></div>`;
+  let fpsLoaded = false;
+
   function renderClient(box) {
+    if (!fpsLoaded) { fpsLoaded = true; ART.preloadFps(); }
     if (M) return renderMatch(box);
     const F = S.F;
     const items = [['lobby', '大厅']];
@@ -555,54 +559,129 @@
     let body = '';
     if (clientTab === 'lobby') {
       const can = nextMatch();
-      const slots = MATES.map(([n, id]) => `<div class="slot">${ava(n)}<strong>${n}</strong><small>${id}</small>${can ? '<em>已准备</em>' : n === '棉花' ? '<em>在线</em>' : '<em class="off">离线</em>'}</div>`).join('') +
-        '<div class="slot empty"><span class="ava">＋</span><strong>等待补位</strong></div>';
-      body = `<div class="center"><p class="gc-mode">排位赛 · 五人组队</p><h3>当前队伍 4 / 5</h3><div class="slots">${slots}</div><button class="primary" data-act="match" ${can ? '' : 'disabled'}>开始匹配</button><p class="gc-mode">${can ? '人数不足时将自动补位' : '现在人还没齐，晚点再来'}</p></div>`;
+      const team = MATES.map(([n, id]) => standee(n, `${id}<em${can || n === '棉花' ? '' : ' class="off"'}>${can ? '已准备' : n === '棉花' ? '在线' : '离线'}</em>`, can || n === '棉花' ? '' : 'away')).join('');
+      body = `<div class="lobby"><h3>排位赛<small>当前队伍 4 / 5</small></h3><div class="team">${team}<div class="agent none"><div class="art">＋</div><strong>等待补位</strong><small>&nbsp;</small></div></div>
+        <div class="go"><button class="primary" data-act="match" ${can ? '' : 'disabled'}>开始匹配</button><p>${can ? '人数不足时将自动补位' : '现在人还没齐，晚点再来'}</p></div></div>`;
     } else if (clientTab === 'result') {
-      const m = lastMatch();
-      body = `<h3 class="win-title">胜利</h3><p class="gc-mode">${m.map} · ${m.final.join(' : ')} · 对手 ${m.foe}</p><div class="gc-card">${resultTable(m)}</div>`;
+      const m = lastMatch(), best = [...m.rows].sort((a, b) => parseInt(b[1]) - parseInt(a[1]))[0];
+      body = `<div class="duo">${standee(best[0], `<b>本场最佳</b>${best[1]}`)}<div><h3 class="win-title">胜利</h3><p class="final"><b>${m.final[0]}</b> : ${m.final[1]}</p><p class="gc-mode">${m.map} · 对手 ${m.foe}</p><div class="gc-card">${resultTable(m)}</div></div></div>`;
     } else if (clientTab === 'friend') {
       if (S.F.askDate) setTimeout(() => set('sawDate'), 0);
       const off = (S.night === 4 && S.F.potTalk) || (S.night === 5 && !S.F.truth);
-      body = `<div class="gc-card profile">${ava('伊伊')}<div><strong>伊伊</strong><br>${off ? '<span class="off">○ 离线</span>' : '<span class="online">● 在线</span>'}</div></div>
+      body = `<div class="duo">${standee('伊伊', off ? '<em class="off">离线</em>' : '<em>在线</em>', off ? 'away' : '')}<div>
+        <div class="gc-card profile">${ava('伊伊')}<div><strong>伊伊</strong><br>${off ? '<span class="off">○ 离线</span>' : '<span class="online">● 在线</span>'}</div></div>
         <div class="gc-card row"><span>编号</span><strong>—</strong></div><div class="gc-card row"><span>常用位置</span><strong>第五位</strong></div><div class="gc-card row"><span>成为好友</span><strong>${S.night === 1 ? '刚刚' : S.night >= 4 ? '2022-09-17' : '—'}</strong></div>
-        ${S.night === 5 ? '<div class="gc-card row"><span>以前的固定队友</span><button data-act="go" data-url="bbs/u/0099">阿柚（2024）</button></div>' : ''}${S.F.askDate ? '<p class="note">棉花：可是我上周六才注册。</p>' : ''}`;
+        ${S.night === 5 ? '<div class="gc-card row"><span>以前的固定队友</span><button data-act="go" data-url="bbs/u/0099">阿柚（2024）</button></div>' : ''}${S.F.askDate ? '<p class="note">棉花：可是我上周六才注册。</p>' : ''}</div></div>`;
     } else {
-      body = `<h3>战绩</h3>${played().map(i => { const m = STORY.matches[i]; return `<div class="gc-card row"><span>${day(i)} · ${m.map}</span><strong>胜 ${m.final.join(' : ')}</strong></div>`; }).join('')}`;
+      body = `<div class="past">${played().map(i => { const m = STORY.matches[i], me = m.rows.find(r => r[0] === '棉花'); return `<div><img src="img/${m.rounds[0].scene}.jpg" alt=""><span><strong>${m.map}</strong><small>${day(i)} · 对手 ${m.foe}</small></span><span><small>击杀 / 阵亡</small>${me[1]}</span><b>胜 ${m.final.join(' : ')}</b></div>`; }).join('')}</div>`;
     }
     box.innerHTML = head + (clientTab === 'lobby' ? body : `<div class="page">${body}</div>`);
   }
 
+  // ---------- 对局 ----------
+  const TEAM = [...MATES.map(m => m[0]), '伊伊'];
+  const FULL = 30;
   const later = (ms, fn) => { const m = M; setTimeout(() => { if (M === m) fn(); }, ms * STORY.speed); };
 
   function match() {
     const def = nextMatch();
     if (!def) return;
-    M = { def, r: -1, log: [], score: [0, 0], ask: null, state: 'search' };
+    M = { def, r: -1, log: [], score: [0, 0], ask: null, state: 'search', cast: '', kills: [], killNo: 0, foes: [], ammo: FULL, pos: {} };
+    newRound(def.rounds[0]);
     renderWin('client');
     later(1800, () => {
       M.state = 'found';
       SFX.play('match');
       renderWin('client');
-      later(1500, () => { M.state = 'play'; nextRound(); });
+      later(2600, () => { M.state = 'play'; nextRound(); });
     });
+    const mine = M;
+    const tick = () => { if (M !== mine) return; roam(); setTimeout(tick, 1300); };
+    tick();
+  }
+
+  const newRound = r => Object.assign(M, { scene: r.scene, near: r.near, hp: 100, left: 5, down: [], fx: '', cast: '' });
+
+  // 小地图上的人各走各的；near 的时候伊伊贴着玩家
+  function roam() {
+    const [x, y] = STORY.scenes[M.scene].me, off = n => (Math.random() - .5) * n;
+    M.pos['棉花'] = [x + off(4), y + off(4)];
+    for (const n of ['阿北', '小鱼干', '老K']) M.pos[n] = [Math.min(86, Math.max(14, x + off(56))), Math.min(82, Math.max(18, y + off(50)))];
+    M.pos['伊伊'] = M.near ? [M.pos['棉花'][0] + 5, M.pos['棉花'][1] + 3] : [x + 9 + off(10), y + 8 + off(10)];
+    drawDots();
   }
 
   function feed(lines, then) {
     if (!lines.length) return then();
     const [first, ...rest] = lines;
-    later(M.log.length ? 1500 : 500, () => {
-      M.log.push(first);
+    if (typeof first === 'object' && !Array.isArray(first)) return action(first, () => { renderWin('client'); feed(rest, then); });
+    later(M.log.length || M.cast ? (M.cast ? 1900 : 1500) : 900, () => {
+      if (Array.isArray(first)) M.log.push(first); else M.cast = first;
       SFX.play('click', .15);
       renderWin('client');
       feed(rest, then);
     });
   }
 
+  // 台词之间的动作，写法见 story.js
+  function action(a, done) {
+    if (a.foe) return showFoe(a.foe, 0, done);
+    if (a.steal) {
+      M.foes = a.steal.map(i => ({ i, by: '伊伊' }));
+      renderWin('client');
+      return later(700, () => { M.foes.forEach(f => { f.dead = true; }); addKill('伊伊', a.steal.length); renderWin('client'); later(600, () => { M.foes = []; done(); }); });
+    }
+    if ('pass' in a) {
+      M.foes = [{ i: a.pass, by: 'pass' }];
+      renderWin('client');
+      return later(1900, () => { M.foes = []; done(); });
+    }
+    if (a.kill) addKill(...a.kill);
+    if (a.fx === 'reload') { SFX.play('reload', .5); M.ammo = FULL; }
+    if (a.scene) { M.scene = a.scene; roam(); }
+    for (const k of ['fx', 'hp', 'left', 'down']) if (k in a) M[k] = a[k];
+    done();
+  }
+
+  function addKill(who, n) {
+    for (let i = 0; i < n && M.left > 0; i++) M.kills.push([++M.killNo, who, M.def.foes[--M.left]]);
+    SFX.play('shot', who === '棉花' ? .5 : .2);
+  }
+
+  function showFoe(list, k, done) {
+    if (k === list.length) return done();
+    M.foes = [{ i: list[k], next: () => showFoe(list, k + 1, done) }];
+    renderWin('client');
+  }
+
+  // 点画面就是开枪；点歪了没有惩罚，敌人会一直等着
+  function shoot() {
+    if (!M || M.ammo <= 0 || M.hp <= 0) return false;
+    const box = document.querySelector('.fps .gun');
+    box.classList.remove('shot1');
+    void box.offsetWidth;
+    box.classList.add('shot1');
+    if (--M.ammo === 0) later(300, () => { SFX.play('reload', .5); later(1300, () => { M.ammo = FULL; renderWin('client'); }); });
+    return true;
+  }
+  function fire() {
+    if (M?.state !== 'play' || !shoot()) return;
+    SFX.play('shot', .4);
+    renderWin('client');
+  }
+  function hit() {
+    const f = M?.foes[0];
+    if (!f?.next || f.dead || !shoot()) return;
+    f.dead = true;
+    addKill('棉花', 1);
+    renderWin('client');
+    later(650, () => { M.foes = []; f.next(); });
+  }
+
   function nextRound() {
     const def = M.def, r = def.rounds[++M.r];
     M.score = r ? r.score : def.final;
-    if (r) feed(r.log, () => { M.ask = r.ask; renderWin('client'); });
+    if (r) { newRound(r); roam(); renderWin('client'); feed(r.log, () => { M.ask = r.ask; renderWin('client'); }); }
     else feed(def.end, () => { M.state = 'over'; renderWin('client'); });
   }
 
@@ -615,14 +694,54 @@
     feed(o.log, nextRound);
   }
 
+  const drawDots = () => document.querySelectorAll('.fps .radar i').forEach(d => {
+    const p = M.pos[d.dataset.who];
+    if (p) Object.assign(d.style, { left: p[0] + '%', top: p[1] + '%' });
+  });
+
+  function foeHtml(f) {
+    const [x, y, h, type] = STORY.scenes[M.scene].spots[f.i];
+    return `<div class="foe t${type} ${f.by === 'pass' ? 'pass' : ''} ${f.dead ? 'dead' : ''}" ${f.next ? 'data-act="hit"' : ''} style="left:${x}%;bottom:${100 - y}%;height:${h}%">${type ? `<img src="img/s_foe${type}.webp" alt="" draggable="false">` : ''}</div>`;
+  }
+
   function renderMatch(box) {
-    if (M.state === 'search') { box.innerHTML = '<div class="center"><div class="spin"></div><p>匹配中……当前 4 / 5</p></div>'; return; }
-    if (M.state === 'found') { box.innerHTML = `<div class="center">${`<span class="big">${ava('伊伊')}</span>`}<h3>已为你补位：伊伊</h3></div>`; return; }
-    const log = M.log.map(x => Array.isArray(x) ? `<p class="talk">${ava(x[0])}<span><b>${x[0]}</b>${x[1]}</span></p>` : `<p class="cast">${x}</p>`).join('');
-    box.innerHTML = `<div class="fight"><header><span>CQDX 战队</span><strong>${M.score[0]} <i>:</i> ${M.score[1]}</strong><span>${M.def.foe}</span><small>${M.def.map}</small></header><div class="feed">${log}</div>
-      <footer>${M.ask ? M.ask.map((o, i) => `<button data-act="pick" data-i="${i}">${o.t}</button>`).join('') : M.state === 'over' ? '<button class="primary" data-act="settle">查看结算</button>' : '<span>……</span>'}</footer></div>`;
-    const f = box.querySelector('.feed');
-    f.scrollTop = f.scrollHeight;
+    const { def } = M;
+    if (M.state === 'search') { box.innerHTML = '<div class="lobby seek"><div class="spin"></div><h3>匹配中<small>当前 4 / 5</small></h3></div>'; return; }
+    if (M.state === 'found') {
+      box.innerHTML = `<div class="lobby found" style="--bg:url(img/${def.rounds[0].scene}.jpg)"><h3>${def.map}<small>CQDX 战队 对阵 ${def.foe}</small></h3><div class="team">${TEAM.map(n => standee(n, '', n === '伊伊' ? 'late' : '')).join('')}</div><p>已为你补位：伊伊</p></div>`;
+      return;
+    }
+    let el = box.querySelector('.fps');
+    if (!el) {
+      box.innerHTML = `<div class="fps" data-act="fire"><div class="world"><div class="bg"></div><div class="foes"></div></div><div class="gun"><i></i><img src="img/s_gun.webp" alt="" draggable="false"></div><div class="hurt"></div>
+        <div class="score"></div><div class="radar">${ART.mini(def.map)}${TEAM.map(n => `<i data-who="${n}"></i>`).join('')}<small>${def.map}</small></div><div class="kills"></div>
+        <div class="talkbox"></div><div class="mid"></div><div class="stat"></div></div>`;
+      el = box.firstChild;
+      el.onpointermove = e => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', (e.clientX - r.left) / r.width * 2 - 1);
+        el.style.setProperty('--my', (e.clientY - r.top) / r.height * 2 - 1);
+      };
+      drawDots();
+    }
+    // 只改有变化的部分，动画才不会从头播
+    const put = (sel, html) => { const p = el.querySelector(sel); if (p.src0 !== html) { p.src0 = html; p.innerHTML = html; } return p; };
+    el.dataset.fx = M.fx;
+    el.classList.toggle('down', M.hp <= 0);
+    el.classList.toggle('dim', !!M.near);
+    el.querySelector('.hurt').style.opacity = M.hp < 100 ? .3 + (100 - M.hp) / 160 : 0;
+    put('.bg', `<img src="img/${M.scene}.jpg" alt="" draggable="false">`);
+    const foes = put('.foes', M.foes.map(f => foeHtml({ ...f, dead: false })).join(''));
+    M.foes.forEach((f, i) => foes.children[i].classList.toggle('dead', !!f.dead));
+    put('.score', `<span class="us">${TEAM.map(n => `<span class="${M.down.includes(n) || (n === '棉花' && M.hp <= 0) ? 'out' : ''}" data-who="${n}">${ava(n)}</span>`).join('')}</span><b>${M.score[0]}</b><em>${M.r < def.rounds.length ? `第 ${M.score[0] + M.score[1] + 1} 局` : '比赛结束'}</em><b>${M.score[1]}</b><span class="them">${def.foes.map((n, i) => `<i class="${i >= M.left ? 'out' : ''}"></i>`).join('')}</span>`);
+    TEAM.forEach(n => el.querySelector(`.radar [data-who="${n}"]`).classList.toggle('out', M.down.includes(n)));
+    const k = el.querySelector('.kills');
+    M.kills.slice(-5).forEach(([no, a, b]) => { if (no > (k.last || 0)) { k.last = no; k.insertAdjacentHTML('beforeend', `<p><b>${a}</b><i></i>${b}</p>`); } });
+    while (k.children.length > 5) k.firstChild.remove();
+    const t = put('.talkbox', M.log.map(([n, x]) => `<p>${ava(n)}<span><b>${n}</b>${x}</span></p>`).join(''));
+    t.scrollTop = t.scrollHeight;
+    put('.mid', (M.cast ? `<p>${M.cast}</p>` : '') + (M.ask ? `<div>${M.ask.map((o, i) => `<button data-act="pick" data-i="${i}">${o.t}</button>`).join('')}</div>` : M.state === 'over' ? '<div><button class="primary" data-act="settle">查看结算</button></div>' : ''));
+    put('.stat', `<span class="hp"><i style="width:${M.hp}%"></i></span><b>${M.hp}</b><b class="ammo">${M.ammo}<small>/ 90</small></b>`);
   }
 
   // ---------- 标题画面与菜单 ----------
@@ -773,6 +892,8 @@
     ctab: d => { clientTab = d.id; renderWin('client'); },
     match,
     pick: d => pick(+d.i),
+    fire,
+    hit,
     settle: () => { const f = M.def.flag; M = null; clientTab = 'result'; set(f); renderWin('client'); },
   };
 

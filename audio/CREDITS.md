@@ -8,3 +8,5 @@
 | dread | Ambient Horror — https://opengameart.org/content/ambient-horror |
 | sting | Mystery Sting — https://opengameart.org/content/mystery-sting |
 | typing | Typing Soundeffect — https://opengameart.org/content/typing-soundeffect |
+| shot | Gunshots（Black Powder，截取一声）— https://opengameart.org/content/gunshots |
+| reload | Gun Reload Sounds（assault rifle）— https://opengameart.org/content/gun-reload-sounds |
