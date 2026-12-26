@@ -59,6 +59,8 @@ const ART = (() => {
   const FACES = { '小p': ['avatar_p', 1224, 1198, '300 260 920 920'], '伊伊': ['avatar_yy', 800, 800, '70 60 660 660'], '棉花': ['avatar_mh', 1224, 1222, '20 60 1100 1100'] };
   const avatar = name => {
     if (FACES[name]) { const [file, w, h, box] = FACES[name]; return svg(box, image(file, w, h), 'preserveAspectRatio="xMidYMid slice"'); }
+    const no = WORLD.users[name]?.no;
+    if (no && no !== '07') return svg('0 0 256 256', image(`u_${no}`, 256, 256), 'preserveAspectRatio="xMidYMid slice"');
     const hues = ['#c96f4a', '#4a7fc9', '#4aa07a', '#8a62b8', '#b8913f'];
     const c = hues[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % hues.length];
     return svg('0 0 40 40', g(lin([[0, c], [1, '#333a48']], 1, 1), u => R(0, 0, 40, 40, u)) + T(20, 26, 16, name[0], '#fff', mid));
@@ -160,7 +162,7 @@ const ART = (() => {
   const receipt = (reveal = 0) => svg('0 0 1024 1536', image('receipt_blank', 1024, 1536) + `<g transform="translate(5.7 8) scale(2.78 2.9)">${receiptInk(reveal)}</g>`);
 
   // 标题画面时先把图片读进缓存，游戏里切换时不闪
-  const preload = () => ['wallpaper', 'poster_art', 'avatar_p', 'avatar_yy', 'avatar_mh', 'junxun', 'couple', 'alley_2022', 'alley_2025', 'backgate_2022', 'backgate_2025', 'b3_2025', 'canteen_2022', 'canteen_2025', 'court_2025', 'dorm_2025', 'express_2025', 'gate_2025', 'library_2025', 'crew_2022', 'crew_2022_b', 'crew_2023', 'crew_2024', 'receipt_blank']
+  const preload = () => ['wallpaper', 'poster_art', 'avatar_p', 'avatar_yy', 'avatar_mh', 'junxun', 'couple', 'alley_2022', 'alley_2025', 'backgate_2022', 'backgate_2025', 'b3_2025', 'canteen_2022', 'canteen_2025', 'court_2025', 'dorm_2025', 'express_2025', 'gate_2025', 'library_2025', 'crew_2022', 'crew_2022_b', 'crew_2023', 'crew_2024', 'receipt_blank', ...Object.entries(WORLD.users).filter(([n, u]) => n !== '棉花' && u.no !== '07').map(([, u]) => `u_${u.no}`)]
     .forEach(n => { new Image().src = `img/${n}.jpg`; });
 
   return { icon, glyph, avatar, wallpaper, map, places, poster, honor, chairs, street, crop, junxun, couple, wall, crew, receipt, preload };
