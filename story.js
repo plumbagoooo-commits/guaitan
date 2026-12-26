@@ -6,13 +6,15 @@ const STORY = {
   speed: 1, // 对方打字和对局播报的快慢，1 为正常，调试时可改小
   hintDelay: 60000, // 同一个待办卡多久（毫秒），“求助小p”才出现
 
-  // clock：走到这一步时，时钟跳到几点
+  dayPause: 6000, // 事办完、消息看完后，停多久（毫秒）时间才往后走
+
+  // 剧情里的五天，玩家看不到分段；clock：走到这一步时，时钟跳到几点
   nights: {
-    1: { date: '2025/09/13', week: '星期六', time: '20:41', title: '第一晚 · 新社员', clock: { client: '21:56', match1: '23:03' } },
-    2: { date: '2025/09/14', week: '星期日', time: '19:52', title: '第二晚 · 固定队友', clock: { cardFound: '20:34', match2: '22:07' } },
-    3: { date: '2025/09/15', week: '星期一', time: '20:16', title: '第三晚 · 伞', clock: { signed: '20:58', match3: '22:20' } },
-    4: { date: '2025/09/16', week: '星期二', time: '19:40', title: '第四晚 · 他只看到四个人', clock: { sawPath: '20:25', match4: '21:36', sawShop: '22:14', sawEmpty: '22:41' } },
-    5: { date: '2025/09/17', week: '星期三', time: '21:12', title: '第五晚 · 小票', clock: { restored: '22:30', truth: '23:52' } },
+    1: { date: '2025/09/13', time: '20:41', clock: { client: '21:56', match1: '23:03' } },
+    2: { date: '2025/09/14', time: '19:52', clock: { cardFound: '20:34', match2: '22:07' } },
+    3: { date: '2025/09/15', time: '20:16', clock: { signed: '20:58', match3: '22:20' } },
+    4: { date: '2025/09/16', time: '19:40', clock: { sawPath: '20:25', match4: '21:36', sawShop: '22:14', sawEmpty: '22:41' } },
+    5: { date: '2025/09/17', time: '21:12', clock: { restored: '22:30', truth: '23:52' } },
   },
   start: { 1: ['open'], 2: ['n2open'], 3: ['yyRained'], 4: ['yyWall'], 5: ['p5open', 'yyOff'] },
   // 走到这一步时，对方开始说话

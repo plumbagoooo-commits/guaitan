@@ -12,6 +12,7 @@
   // ---------- 只在本次打开时有效的界面状态 ----------
   let activeChat = 'p';
   let readyShown = false;
+  let dayTimer = 0, rolling = false; // 等着换天；时钟正在转
   let hintKey = '', hintReady = false, hintTimer = 0;
   let tabs = [{ stack: ['so'], i: 0 }], cur = 0; // 浏览器标签页，各自有前进后退
   let clientTab = 'lobby';
@@ -53,13 +54,13 @@
       if (job.next) play(job.next);
       save();
       renderWin('chat');
+      renderDesk();
       return pump(who);
     }
     running[who] = true;
     renderWin('chat');
     setTimeout(() => {
       running[who] = false;
-      if (S.queue[who][0] !== job) return; // 换了一晚，没说完的话作废
       push(who, 'them', job.lines.shift());
       pump(who);
     }, Math.min(2200, 600 + job.lines[0].length * 70) * STORY.speed);
@@ -87,7 +88,7 @@
 
   // ---------- 待办与求助 ----------
   const goals = () => STORY.goals[S.night].filter(g => !S.F[g.done] && (!g.after || S.F[g.after]));
-  const canSleep = () => STORY.goals[S.night].every(g => S.F[g.done]);
+  const dayDone = () => STORY.goals[S.night].every(g => S.F[g.done]);
 
   // 求助按钮：卡在同一个待办上一阵子才出现，和小p话没说完时收起，每个待办最多两条
   function armHint(key) {
@@ -127,23 +128,42 @@
     if (S.F.sawReceipt && S.F.sawChair && S.F.ayou) set('truth');
   }
 
-  // ---------- 换晚 ----------
-  function enterNight(n) {
-    Object.assign(S, { night: n, started: false, clock: '', clockFrom: 0, ask: { p: null, yy: null }, queue: { p: [], yy: [] } });
-    readyShown = false;
-    clientTab = 'lobby';
-    M = null;
-    tabs = [{ stack: ['so'], i: 0 }];
-    cur = 0;
-    save();
-    closeAll();
-    renderDesk();
-    nightCard();
+  // ---------- 时间推进：事办完、消息看完，过几秒时间自己往后走，不打断桌面 ----------
+  const waitingWho = () => ['p', 'yy'].find(w => S.ask[w] || S.queue[w].length || S.unread[w]);
+
+  function passTime() {
+    if (rolling) return;
+    const ready = S.started && !lastNight() && dayDone() && !waitingWho();
+    if (ready && !dayTimer) dayTimer = setTimeout(nextDay, STORY.dayPause);
+    if (!ready) { clearTimeout(dayTimer); dayTimer = 0; }
   }
 
-  function nightCard() {
-    const n = STORY.nights[S.night];
-    overlay(`<h1>${n.title}</h1><p>${n.date} ${n.week} ${n.time}</p><button data-act="start">继续</button>`);
+  // 右下角的时钟快速转到下一次打开电脑的时候
+  function nextDay() {
+    dayTimer = 0;
+    if (waitingWho()) return;
+    rolling = true;
+    const mins = t => +t.slice(0, 2) * 60 + +t.slice(3), next = STORY.nights[S.night + 1];
+    const from = mins(now(-1)), total = 1440 + mins(next.time) - from;
+    let i = 0;
+    const roll = setInterval(() => {
+      const t = from + Math.round(total * ++i / 50), m = t % 1440;
+      $('#clock').innerHTML = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}<br>${t < 1440 ? STORY.nights[S.night].date : next.date}`;
+      if (i < 50) return;
+      clearInterval(roll);
+      rolling = false;
+      startDay(S.night + 1);
+    }, 40 * STORY.speed);
+  }
+
+  function startDay(n) {
+    Object.assign(S, { night: n, started: true, clock: '', clockFrom: 0 });
+    if (!isOpen('client')) clientTab = 'lobby';
+    ambient();
+    if (n === 4) toast('手机照片已同步：IMG_0916.jpg', () => openApp('photos'));
+    if (n === 5) toast('伊伊 离线');
+    set('night' + n);
+    STORY.start[n].forEach(play);
   }
 
   function endCard() {
@@ -169,17 +189,18 @@
   function renderDesk() {
     const g = goals(), key = g[0] ? hintId(g[0]) : '';
     if (key !== hintKey) armHint(key);
-    const unread = S.unread.p + S.unread.yy;
+    const unread = S.unread.p + S.unread.yy, chapterDone = lastNight() && dayDone();
     const apps = Object.entries(APPS).filter(([id]) => hasApp(id));
     $('#icons').innerHTML = apps.map(([id, a]) => `<button class="icon" data-act="open" data-id="${id}"><span>${ART.icon(id)}${id === 'chat' && unread ? `<b>${unread}</b>` : ''}</span>${a.name}</button>`).join('');
-    $('#todo').innerHTML = '<h4>待办</h4>' + (g.length ? g.map(x => `<p>· ${x.text}</p>`).join('') : '<p>· 没什么事了</p>') + (canSleep() ? lastNight() ? '<button data-act="finish">结束第一章</button>' : '<button data-act="sleep">关机睡觉</button>' : '');
+    $('#todo').innerHTML = '<h4>待办</h4>' + (g.length ? g.map(x => `<p>· ${x.text}</p>`).join('') : waitingWho() ? `<p>· 看看${STORY.contacts[waitingWho()].name}的消息</p>` : '<p>· 没什么事了</p>') + (chapterDone ? '<button data-act="finish">结束第一章</button>' : '');
     $('#apps').innerHTML = apps.filter(([id]) => id !== 'trash').map(([id, a]) => `<button class="app ${isOpen(id) ? 'run' : ''}" data-act="task" data-id="${id}" title="${a.name}">${ART.icon(id)}${id === 'chat' && (unread || newMoment()) ? '<b></b>' : ''}</button>`).join('');
-    // 浏览器最大化时便签被挡住，能睡觉时另外提醒一次
-    if (canSleep() && !readyShown && browserCovers()) {
+    // 浏览器最大化时便签被挡住，能结束时另外提醒一次
+    if (chapterDone && !readyShown && browserCovers()) {
       readyShown = true;
-      toast(`待办：可以${lastNight() ? '结束第一章' : '关机睡觉'}了（点这里回到桌面）`, showDesktop);
+      toast('待办：可以结束第一章了（点这里回到桌面）', showDesktop);
     }
     $('#clock').innerHTML = `${now(-1)}<br>${STORY.nights[S.night].date}`;
+    passTime();
   }
 
   const isOpen = id => !!document.getElementById('win-' + id);
@@ -610,7 +631,7 @@
     $('#title').hidden = false;
     $('#title').innerHTML = `<div class="titlebox"><h1>重庆电讯怪谈</h1>
       <nav>${confirmNew ? '<p>开始新游戏会覆盖现在的存档。</p><button data-act="newsure">确定重新开始</button><button data-act="totitle">取消</button>'
-        : `${old ? `<button data-act="resume">继续游戏<small>${old.done ? '第一章已完成' : STORY.nights[old.night].title}</small></button>` : ''}<button data-act="newgame">新游戏</button>`}</nav></div>`;
+        : `${old ? `<button data-act="resume">继续游戏<small>${old.done ? '第一章已完成' : `${day(old.night)} ${old.clock || STORY.nights[old.night].time}`}</small></button>` : ''}<button data-act="newgame">新游戏</button>`}</nav></div>`;
   }
 
   function enterDesk() {
@@ -629,12 +650,12 @@
   // ---------- 点击事件 ----------
   const actions = {
     newgame: () => load() ? titleScreen(true) : actions.newsure(),
-    newsure: () => { S = fresh(); enterDesk(); enterNight(1); },
+    newsure: () => { S = fresh(); enterDesk(); startDay(1); },
     resume: () => {
       S = Object.assign(fresh(), load());
       enterDesk();
       if (S.done) return endCard();
-      if (!S.started) return nightCard();
+      if (!S.started) return startDay(S.night); // 旧存档停在“第几晚”的标题页
       ambient();
       ['p', 'yy'].forEach(who => S.unread[who] && notice(who));
       pump('p');
@@ -655,16 +676,6 @@
     task: d => task(d.id),
     minwin: d => { document.getElementById('win-' + d.id).hidden = true; refresh(); },
     maxwin: d => { document.getElementById('win-' + d.id).classList.toggle('max'); refresh(); },
-    start: () => {
-      $('#overlay').hidden = true;
-      S.started = true;
-      ambient();
-      if (S.night === 4) toast('手机照片已同步：IMG_0916.jpg', () => openApp('photos'));
-      if (S.night === 5) toast('伊伊 离线');
-      set('night' + S.night);
-      STORY.start[S.night].forEach(play);
-    },
-    sleep: () => enterNight(S.night + 1),
     finish: () => { S.done = true; save(); closeAll(); endCard(); },
     contact: d => { activeChat = d.id; renderWin('chat'); renderDesk(); },
     choose: d => choose(+d.i),
