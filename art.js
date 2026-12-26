@@ -162,7 +162,7 @@ const ART = (() => {
   const receipt = (reveal = 0) => svg('0 0 1024 1536', image('receipt_blank', 1024, 1536) + `<g transform="translate(5.7 8) scale(2.78 2.9)">${receiptInk(reveal)}</g>`);
 
   // 标题画面时先把图片读进缓存，游戏里切换时不闪
-  const preload = () => ['wallpaper', 'poster_art', 'avatar_p', 'avatar_yy', 'avatar_mh', 'junxun', 'couple', 'alley_2022', 'alley_2025', 'backgate_2022', 'backgate_2025', 'b3_2025', 'canteen_2022', 'canteen_2025', 'court_2025', 'dorm_2025', 'express_2025', 'gate_2025', 'library_2025', 'crew_2022', 'crew_2022_b', 'crew_2023', 'crew_2024', 'receipt_blank', ...Object.entries(WORLD.users).filter(([n, u]) => n !== '棉花' && u.no !== '07').map(([, u]) => `u_${u.no}`)]
+  const preload = () => ['s_bingfen', 's_bantang', 's_laozao', 's_shaguo', 's_print', 's_hair', 'n_rain', 'n_smell', 'n_night', 'n_laozao', 'r_1', 'r_2', 'r_3', 'wallpaper', 'poster_art', 'avatar_p', 'avatar_yy', 'avatar_mh', 'junxun', 'couple', 'alley_2022', 'alley_2025', 'backgate_2022', 'backgate_2025', 'b3_2025', 'canteen_2022', 'canteen_2025', 'court_2025', 'dorm_2025', 'express_2025', 'gate_2025', 'library_2025', 'crew_2022', 'crew_2022_b', 'crew_2023', 'crew_2024', 'receipt_blank', ...Object.entries(WORLD.users).filter(([n, u]) => n !== '棉花' && u.no !== '07').map(([, u]) => `u_${u.no}`)]
     .forEach(n => { new Image().src = `img/${n}.jpg`; });
 
   return { icon, glyph, avatar, wallpaper, map, places, poster, honor, chairs, street, crop, junxun, couple, wall, crew, receipt, preload };

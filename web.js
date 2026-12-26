@@ -182,7 +182,7 @@ const WEB = (() => {
     ];
     WORLD.notices.filter(n => n.at <= now).forEach(n => out.push([`www/notice/${n.id}`, `${n.title} - 学校通知`, plain(n.body), n.at]));
     WORLD.news.filter(n => n.at <= now).forEach(n => out.push([`life/news/${n.id}`, `${n.title} - 后门街·本地生活`, plain(n.body), n.at]));
-    Object.entries(WORLD.shops).forEach(([id, s]) => out.push([`life/shop/${id}`, `${s.name}（${s.state}）- 后门街·本地生活`, [s.addr, plain(s.intro), ...s.reviews.map(r => r[3])].join(' '), '']));
+    Object.entries(WORLD.shops).forEach(([id, s]) => out.push([`life/shop/${id}`, `${s.name}（${s.state}）- 后门街·本地生活`, [s.addr, plain(s.intro), ...reviews(s).map(r => r[3])].join(' '), '']));
     const said = (id, old) => visitsOf(id, old).map(v => `${v[0] || '　　'}：${v[2]}`).join(' ');
     ART.places.forEach(([id, name]) => out.push([`map/${id}?y=2022`, `${name}（2022 年街景） - 校园地图`, said(id, true), '']));
     ART.places.forEach(([id, name]) => out.push([`map/${id}`, `${name} - 校园地图`, `${plain(WORLD.places[id])} ${said(id, false)}`, '']));
@@ -232,32 +232,51 @@ const WEB = (() => {
   };
 
   // ============================== 后门街 ==============================
-  const street = (tab, main) => `<div class="life"><header><div><strong>后门街·本地生活</strong><small>一条街的事，都在这里</small></div>${searchBox('life/search', '搜店铺、菜名、新闻')}</header>
-    <nav>${[['', '首页'], ['shops', '吃喝玩'], ['news', '街坊新闻'], ['rent', '租房'], ['weather', '天气']].map(([id, n]) => link('life' + (id && '/' + id), n, tab === id ? 'on' : '')).join('')}</nav>${main}</div>`;
+  const street = (tab, main) => `<div class="life"><header>${link('life', '<i><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 4h16l2 5a3 3 0 0 1-5 2.2a3.3 3.3 0 0 1-5 0a3.3 3.3 0 0 1-5 0A3 3 0 0 1 2 9zM4 13.5h16V20H4z"/></svg></i><span><strong>后门街</strong><small>本地生活</small></span>', 'logo')}
+    <nav>${[['', '首页'], ['shops', '吃喝玩'], ['news', '街坊新闻'], ['rent', '租房'], ['weather', '天气']].map(([id, n]) => link('life' + (id && '/' + id), n, tab === id ? 'on' : '')).join('')}</nav>${searchBox('life/search', '搜店铺、菜名、新闻')}</header>${main}</div>`;
   const stars = n => `<span class="stars">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
   const newsList = () => WORLD.news.filter(n => n.at <= now);
-  const shopRow = ([id, s]) => `<div class="shoprow hot" data-act="go" data-url="life/shop/${id}"><strong>${s.name}</strong><span class="${s.state === '营业中' ? 'open' : 'shut'}">${s.state}</span><em>${s.score}</em><small>${s.addr} · ${s.reviews.length} 条点评</small></div>`;
+  const isOpen = s => s.state === '营业中';
+  const reviews = s => s.reviews.filter(r => on(r[1], r[4]));
+  const shops = () => Object.entries(WORLD.shops).sort((a, b) => isOpen(b[1]) - isOpen(a[1]));
+  const shopPic = id => `<img src="img/${id === 'express' ? 'express_2025' : 's_' + id}.jpg" alt="">`;
+  const newsPic = id => id === 'facade' ? '<span class="ba"><img src="img/backgate_2022.jpg" alt=""><img src="img/backgate_2025.jpg" alt=""></span>' : `<img src="img/n_${id}.jpg" alt="">`;
+  const shopCard = ([id, s]) => `<div class="l-shop hot${isOpen(s) ? '' : ' gone'}" data-act="go" data-url="life/shop/${id}"><div class="pic">${shopPic(id)}${isOpen(s) ? '' : `<b>${s.state}</b>`}</div><strong>${s.name}</strong><p>${stars(Math.round(s.score))}<em>${s.score}</em>${reviews(s).length} 条点评</p><small>${s.addr}</small></div>`;
+  const newsRow = n => `<div class="l-news hot" data-act="go" data-url="life/news/${n.id}"><div class="pic">${newsPic(n.id)}</div><div><strong>${n.title}</strong><p>${plain(n.body)}</p><small>${n.at}</small></div></div>`;
+  const newsSide = list => list.map(n => `<div class="l-mini hot" data-act="go" data-url="life/news/${n.id}"><div class="pic">${newsPic(n.id)}</div><div><strong>${n.title}</strong><small>${n.at}</small></div></div>`).join('');
+  const SKY = { '晴': '☀️', '多云': '⛅', '阴': '☁️', '小雨': '🌧️', '阵雨': '⛈️' };
   const week = () => WORLD.weather.map(w => w[0] === WORLD.rained[0] && now > '2025-09-15 16:02' ? WORLD.rained : w);
   const today = () => week().find(w => w[0] === now.slice(5, 10)) || week()[0];
+  const sky = () => `<div class="l-sky${today()[1].includes('雨') ? ' wet' : ''}"><i>${SKY[today()[1]]}</i><div><b>${today()[2]}</b><span>今天 ${today()[1]} · 降水概率 ${today()[3]}</span></div></div>`;
+  const rentRow = (r, i) => {
+    const [name, ...rest] = r[1].split('，'), price = rest.find(x => x.includes('/月'));
+    return `<div class="l-rent"><div class="pic"><img src="img/r_${i + 1}.jpg" alt=""></div><div><strong>${name}</strong>${rest.filter(x => x !== price).map(x => `<span>${x}</span>`).join('')}<p>${r[2]}</p><small>${r[0]} 发布</small></div><em>${price.replace('/月', '<small>元/月</small>')}</em></div>`;
+  };
   const life = {
-    '': () => ['首页', street('', `<div class="cols"><div class="panel"><h3>街坊新闻${link('life/news', '更多 ›')}</h3>${newsList().map(n => `<div class="newsrow">${link('life/news/' + n.id, n.title)}<small>${n.at}</small></div>`).join('')}</div>
-      <div><div class="panel sky">${link('life/weather', `<b>${today()[2]}</b><span>今天 ${today()[1]} · 降水概率 ${today()[3]}</span>`, '')}</div><div class="panel"><h3>大家在吃${link('life/shops', '更多 ›')}</h3>${Object.entries(WORLD.shops).filter(x => x[1].state === '营业中').slice(0, 4).map(shopRow).join('')}</div></div></div>`)],
-    shops: () => ['吃喝玩', street('shops', `<div class="panel"><h3>全部商户</h3>${Object.entries(WORLD.shops).sort((a, b) => (a[1].state !== '营业中') - (b[1].state !== '营业中')).map(shopRow).join('')}</div>`)],
+    '': () => {
+      const [top, ...rest] = newsList();
+      return ['首页', street('', `<div class="l-top"><div class="l-lead hot" data-act="go" data-url="life/news/${top.id}">${newsPic(top.id)}<div><small>街坊新闻 · ${top.at}</small><strong>${top.title}</strong></div></div>
+        <div>${link('life/weather', sky(), '')}<div class="panel"><h3>更多新闻${link('life/news', '全部 ›')}</h3>${newsSide(rest.slice(0, 3))}</div></div></div>
+        <h3 class="l-h">街坊常去${link('life/shops', '全部商户 ›')}</h3><div class="l-grid">${shops().slice(0, 4).map(shopCard).join('')}</div>`)];
+    },
+    shops: () => ['吃喝玩', street('shops', `<h3 class="l-h">全部商户</h3><div class="l-grid">${shops().map(shopCard).join('')}</div>`)],
     shop: id => {
       const s = WORLD.shops[id];
       if (!s) return lost();
       const map = { bantang: 'map/backgate', laozao: 'map/backgate?y=2022', print: 'map/backgate', hair: 'map/backgate', express: 'map/express' }[id];
-      return [s.name, street('shops', `<div class="panel shophead"><h2>${s.name}<span class="${s.state === '营业中' ? 'open' : 'shut'}">${s.state}</span></h2><p><em>${s.score}</em> ${s.addr}${map ? ` · ${link(map, '看街景')}` : ''}</p><p>${line(s.intro)}</p></div>
-        <div class="panel"><h3>点评 ${s.reviews.length}</h3>${[...s.reviews].filter(r => on(r[1], r[4])).sort((a, b) => a[1] < b[1] ? 1 : -1).map(r => `<div class="floor">${ava(r[0])}<div><strong>${r[0]}</strong>${stars(r[2])}<small>${r[1]}</small><p>${esc(r[3])}</p></div></div>`).join('')}</div>`)];
+      const list = reviews(s).sort((a, b) => a[1] < b[1] ? 1 : -1);
+      return [s.name, street('shops', `<div class="panel l-head"><div class="pic">${shopPic(id)}</div><div><h2>${s.name}<span class="${isOpen(s) ? 'open' : 'shut'}">${s.state}</span></h2><p class="score"><em>${s.score}</em>${stars(Math.round(s.score))}</p><p>${line(s.intro)}</p><p class="addr">📍 ${s.addr}${map ? link(map, '看街景', 'chip') : ''}</p></div></div>
+        <div class="cols"><div class="panel"><h3>点评 ${list.length}</h3>${list.map(r => `<div class="floor">${ava(r[0])}<div><strong>${r[0]}</strong>${stars(r[2])}<small>${r[1]}</small><p>${esc(r[3])}</p></div></div>`).join('')}</div>
+        <div class="panel"><h3>街坊还去</h3>${shops().filter(x => x[0] !== id && isOpen(x[1])).slice(0, 4).map(([k, x]) => `<div class="l-mini hot" data-act="go" data-url="life/shop/${k}"><div class="pic">${shopPic(k)}</div><div><strong>${x.name}</strong><small>${x.score} 分 · ${x.addr}</small></div></div>`).join('')}</div></div>`)];
     },
     news: id => {
-      if (!id) return ['街坊新闻', street('news', `<div class="panel"><h3>街坊新闻</h3>${newsList().map(n => `<div class="newsrow">${link('life/news/' + n.id, n.title)}<small>${n.at}</small><p>${plain(n.body).slice(0, 60)}…</p></div>`).join('')}</div>`)];
+      if (!id) return ['街坊新闻', street('news', `<div class="panel">${newsList().map(newsRow).join('')}</div>`)];
       const n = newsList().find(x => x.id === id);
-      return n ? [n.title, street('news', `<article class="doc panel"><h2>${n.title}</h2><p class="by">本站街坊记者 · ${n.at}</p>${fmt(n.body)}</article>`)] : lost();
+      return n ? [n.title, street('news', `<div class="cols"><article class="panel l-doc"><h2>${n.title}</h2><p class="by">本站街坊记者 · ${n.at}</p><div class="pic">${newsPic(id)}</div>${fmt(n.body)}</article><div class="panel"><h3>其他新闻</h3>${newsSide(newsList().filter(x => x !== n))}</div></div>`)] : lost();
     },
-    rent: () => ['租房', street('rent', `<div class="panel"><h3>租房</h3>${WORLD.rents.map(r => `<div class="newsrow"><strong>${r[1]}</strong><small>${r[0]}</small><p>${r[2]}</p></div>`).join('')}</div>`)],
-    weather: () => ['天气', street('weather', `<div class="panel"><h3>学府片区 一周天气</h3><div class="week">${week().map(w => `<div class="${w[0] === now.slice(5, 10) ? 'today' : ''}"><small>${w[0].replace('-', '/')}</small><i>${{ '晴': '☀️', '多云': '⛅', '阴': '☁️', '小雨': '🌧️', '阵雨': '⛈️' }[w[1]]}</i><strong>${w[1]}</strong><span>${w[2]}</span><small>降水 ${w[3]}</small></div>`).join('')}</div><p class="mini">预报更新于今日 18:00。${now < '2025-09-15' ? '未来三天持续晴热，外出注意防晒，无需携带雨具。' : `9 月 15 日降雨未能提前预报，向各位街坊致歉。${link('life/news/rain', '相关报道')}`}</p></div>`)],
-    search: () => siteSearch('life', '本地生活', body => street('', body)),
+    rent: () => ['租房', street('rent', `<div class="panel">${WORLD.rents.map(rentRow).join('')}</div>`)],
+    weather: () => ['天气', street('weather', `${sky()}<div class="panel"><h3>学府片区 一周天气</h3><div class="week">${week().map(w => `<div class="${w[0] === now.slice(5, 10) ? 'today' : ''}"><small>${w[0].replace('-', '/')}</small><i>${SKY[w[1]]}</i><strong>${w[1]}</strong><span>${w[2]}</span><small>降水 ${w[3]}</small></div>`).join('')}</div><p class="mini">预报更新于今日 18:00。${now < '2025-09-15' ? '未来三天持续晴热，外出注意防晒，无需携带雨具。' : `9 月 15 日降雨未能提前预报，向各位街坊致歉。${link('life/news/rain', '相关报道')}`}</p></div>`)],
+    search: () => siteSearch('life', '本地生活', body => street('', `<div class="panel">${body}</div>`)),
   };
 
   function siteSearch(site, name, wrap) {
