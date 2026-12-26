@@ -725,7 +725,6 @@
     reply: d => { S.posted[d.id] = { i: +d.i, at: stamp() }; save(); renderWin('browser'); },
     checkin: d => {
       if (!WEB.CHECKINS.includes(d.id)) return toast('和三张照片都对不上');
-      if (S.F['ck_' + d.id]) return toast('这里已经打过卡了');
       set('ck_' + d.id);
       const left = WEB.CHECKINS.filter(c => !S.F['ck_' + c]).length;
       toast(left ? `打卡成功，还差 ${left} 处` : '三处打卡完成（点这里回新人任务）', left ? null : () => go('bbs/task'));

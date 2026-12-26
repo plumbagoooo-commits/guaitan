@@ -372,15 +372,60 @@ tr.hot:hover { background: #f4f6fc; filter: none; }
 .week small { font-size: 12px; color: #a98a6a; }
 
 /* ---------- 地图 ---------- */
-.mapsite { max-width: 980px; margin: 0 auto; padding: 14px 20px; }
-.bar { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
-.btn { padding: 4px 13px; border: 1px solid #d3d9e4; border-radius: 8px; background: #fff; }
-.map { max-width: min(980px, calc((100vh - 262px) * 1.5)); margin: auto; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
-.street { position: relative; max-width: min(980px, calc((100vh - 270px) * 1.75)); margin: auto; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(20,30,60,.2); }
+.site-map { background: #edf2ee; }
+.mapsite { --h: calc(100vh - 218px); max-width: calc(380px + var(--h) * 1.6); margin: 0 auto; padding: 14px 20px 30px; }
+.mapsite header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.mapsite .logo { display: flex; align-items: center; gap: 10px; color: #1f4d3a; }
+.mapsite .logo i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #2f9e6b; }
+.mapsite .logo svg { width: 24px; height: 24px; }
+.mapsite .logo strong { font-size: 20px; letter-spacing: 2px; }
+.mapsite .logo small { display: block; font-size: 12px; color: #6f8a7d; }
+.mapsite .sbox { width: 280px; }
+.mapsite .sbox button { border-color: #2f9e6b; background: #2f9e6b; color: #fff; }
+.mapcols { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.mapcols > div { position: sticky; top: 14px; }
+.map, .street { overflow: hidden; border-radius: 14px; box-shadow: 0 6px 22px rgba(20,50,35,.16); }
+.map { max-width: calc((var(--h) - 28px) * 1.5); margin: auto; }
+.street { position: relative; }
+.mcard { margin-bottom: 12px; padding: 14px 16px; border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(20,50,35,.07); }
+.mcard h4 { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+.mcard h4 b { font-weight: 400; font-size: 13px; color: #6f8a7d; }
+.mcard .chips { margin: 0; }
+.spot h2 { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 22px; }
+.spot h2 span { padding: 1px 9px; border-radius: 9px; background: #e2f3ea; color: #24805a; font-size: 12px; font-weight: 400; }
+.spot p { font-size: 13px; color: #55645c; }
+.task .prog { height: 6px; margin-bottom: 12px; border-radius: 3px; background: #e6ece8; overflow: hidden; }
+.task .prog i { display: block; height: 100%; border-radius: 3px; background: #2f9e6b; }
+.task p { margin-top: 8px; font-size: 12px; color: #6f8a7d; }
+.refs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.refs figure { position: relative; border-radius: 8px; }
+.refs svg { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; }
+.refs figcaption { padding: 3px 0; font-size: 12px; text-align: center; }
+.refs .got { border-color: #2f9e6b; }
+.refs .got figcaption { background: #2f9e6b; color: #fff; }
+.refs .got::after { content: '✓'; position: absolute; top: 5px; right: 5px; width: 18px; height: 18px; border-radius: 50%; background: #2f9e6b; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
+.spots { margin: 0 -8px; padding: 0; list-style: none; }
+.spots li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; }
+.spots li:hover { background: #eef6f1; }
+.spots img { width: 60px; height: 42px; flex: none; border-radius: 7px; object-fit: cover; }
+.spots span { flex: 1; }
+.spots strong { font-weight: 500; font-size: 14px; }
+.spots small { display: block; font-size: 12px; color: #7d8f86; }
+.spots em { color: #2f9e6b; font-size: 12px; font-style: normal; }
+.visit { display: flex; gap: 10px; padding: 9px 0; font-size: 13px; }
+.visit + .visit { border-top: 1px solid #edf1ee; }
+.visit .ava { width: 30px; height: 30px; border-radius: 50%; }
+.visit strong { font-weight: 500; }
+.visit small { margin-left: 8px; font-size: 12px; color: #93a29a; }
+.checkin { position: absolute; left: 50%; bottom: 14px; padding: 9px 26px; border: 0; border-radius: 22px; background: #2f9e6b; color: #fff; font-size: 15px; box-shadow: 0 4px 16px rgba(0,0,0,.35); transform: translateX(-50%); }
+.checkin:hover { background: #27895c; }
+.stamp-ok { position: absolute; top: 5%; right: 4%; display: grid; place-content: center; width: 124px; height: 124px; border: 4px double #d8473c; border-radius: 50%; background: rgba(255,255,255,.72); color: #d8473c; text-align: center; transform: rotate(-14deg); animation: stamp .35s ease-in; }
+.stamp-ok strong { font-size: 22px; letter-spacing: 2px; }
+.stamp-ok small { font-size: 11px; }
+@keyframes stamp { from { opacity: 0; transform: rotate(-14deg) scale(1.9); } }
 .years { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(0,0,0,.45); }
 .years a { padding: 3px 13px; border-radius: 7px; color: #fff; font-size: 12px; }
 .years a.on { background: #fff; color: #222; }
-.placeinfo { margin-top: 10px; text-align: center; font-size: 13px; color: #5f6673; }
 
 /* ---------- 备忘录与回收站 ---------- */
 .notes { display: flex; height: 100%; background: #fff; }

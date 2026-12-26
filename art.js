@@ -72,7 +72,8 @@ const ART = (() => {
     ['express', '快递站', 92, 318], ['dorm', '女生宿舍', 92, 216], ['backgate', '后门街', 500, 44],
   ];
 
-  const map = () => {
+  // done：打过卡的地点，标记变绿打勾
+  const map = (done = []) => {
     const rand = rnd(17);
     let s = R(0, 0, 600, 400, '#eef0e6');
     for (let i = 0; i < 6; i++) s += P(`M-20 ${30 + i * 26}Q120 ${-20 + i * 30} 260 ${20 + i * 22}T620 ${-6 + i * 30}`, 'none', 'stroke="#d9d8c4" stroke-width="1"'); // 等高线
@@ -88,8 +89,9 @@ const ART = (() => {
     }
     s += T(572, 236, 11, '龙潭水库', '#5d89a8', mid + ' transform="rotate(90 572 236)"') + T(318, 180, 10, '学府大道', '#9a9d94');
     for (const [id, name, x, y] of places) {
+      const ok = done.includes(id);
       s += `<g class="hot" data-act="place" data-id="${id}">` + E(x, y + 2, 7, 2.5, '#000', 'opacity=".25"') +
-        P(`M${x} ${y + 1}c-4-7-9-10-9-16a9 9 0 0 1 18 0c0 6-5 9-9 16z`, '#e2574c', 'stroke="#fff" stroke-width="1.5"') + C(x, y - 15, 3.4, '#fff') +
+        P(`M${x} ${y + 1}c-4-7-9-10-9-16a9 9 0 0 1 18 0c0 6-5 9-9 16z`, ok ? '#2f9e6b' : '#e2574c', 'stroke="#fff" stroke-width="1.5"') + (ok ? P(`M${x - 4} ${y - 15}l3 3 5-6`, 'none', 'stroke="#fff" stroke-width="2"') : C(x, y - 15, 3.4, '#fff')) +
         R(x - 34, y + 6, 68, 19, '#fff', 'rx="9" stroke="#c9cdd4"') + T(x, y + 20, 12, name, '#2b3446', mid) + `</g>`;
     }
     s += C(564, 34, 18, '#fff', 'stroke="#c9cdd4"') + P('M564 20l5 14h-10z', '#e2574c') + T(564, 49, 10, 'N', '#556', mid) + P('M20 382h70M20 378v8M90 378v8', 'none', 'stroke="#667" stroke-width="2"') + T(55, 376, 9, '100 米', '#667', mid);

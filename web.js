@@ -162,7 +162,9 @@ const WEB = (() => {
     WORLD.notices.filter(n => n.at <= now).forEach(n => out.push([`www/notice/${n.id}`, `${n.title} - 学校通知`, plain(n.body), n.at]));
     WORLD.news.filter(n => n.at <= now).forEach(n => out.push([`life/news/${n.id}`, `${n.title} - 后门街·本地生活`, plain(n.body), n.at]));
     Object.entries(WORLD.shops).forEach(([id, s]) => out.push([`life/shop/${id}`, `${s.name}（${s.state}）- 后门街·本地生活`, [s.addr, plain(s.intro), ...s.reviews.map(r => r[3])].join(' '), '']));
-    ART.places.forEach(([id, name]) => out.push([`map/${id}`, `${name} - 校园地图`, plain(WORLD.places[id]), '']));
+    const said = (id, old) => visitsOf(id, old).map(v => `${v[0] || '　　'}：${v[2]}`).join(' ');
+    ART.places.forEach(([id, name]) => out.push([`map/${id}?y=2022`, `${name}（2022 年街景） - 校园地图`, said(id, true), '']));
+    ART.places.forEach(([id, name]) => out.push([`map/${id}`, `${name} - 校园地图`, `${plain(WORLD.places[id])} ${said(id, false)}`, '']));
     if (S.F.registered) posts().forEach(p => out.push([`bbs/post/${p.id}`, `${p.title} - 电竞社论坛`, postText(p), p.at]));
     return out;
   }
@@ -245,13 +247,33 @@ const WEB = (() => {
 
   // ============================== 地图 ==============================
   const CHECKINS = ['court', 'express', 'backgate'];
+  const checked = () => CHECKINS.filter(c => S.F['ck_' + c]);
+  const tasking = () => S.F.registered && !S.F.client;
+  const visitsOf = (id, old) => WORLD.visits[id].filter(v => v[1] <= now && v[1] < '2023' === old);
+  // 左边一栏加右边的地图或街景
+  const mapFrame = (side, main) => `<div class="mapsite"><header>${link('map', '<i><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z" fill="#fff"/></svg></i><span><strong>校园地图</strong><small>重庆电讯职业学院 · 街景版</small></span>', 'logo')}${searchBox('map/search', '搜地点、留言')}</header><div class="mapcols"><aside>${side}</aside><div>${main}</div></div></div>`;
+  const checkCard = () => {
+    const n = checked().length, all = CHECKINS.length;
+    return `<div class="mcard task"><h4>新人打卡<b>${n} / ${all}</b></h4><div class="prog"><i style="width:${n / all * 100}%"></i></div>
+      <div class="refs">${CHECKINS.map((c, i) => `<figure class="${S.F['ck_' + c] ? 'got' : ''}">${ART.crop(c)}<figcaption>${S.F['ck_' + c] ? ART.places.find(p => p[0] === c)[1] : '照片 ' + (i + 1)}</figcaption></figure>`).join('')}</div>
+      <p>${n < all ? '找到照片里的地方，在它的街景里打卡' : `三处都找到了，${link('bbs/task', '回新人任务')}`}</p></div>`;
+  };
+  const placeRow = ([id, name]) => `<li class="hot" data-act="go" data-url="map/${id}"><img src="img/${id}_2025.jpg" alt=""><span><strong>${name}</strong><small>${WORLD.placeKind[id]} · ${visitsOf(id, false).length} 条留言</small></span>${S.F['ck_' + id] ? '<em>✓ 已打卡</em>' : ''}</li>`;
+
   function map(id) {
-    if (!id) return ['校园地图', `<div class="mapsite"><div class="map">${ART.map()}</div><p class="tip">点地点看街景</p></div>`];
+    if (id === 'search') return siteSearch('map', '校园地图', body => mapFrame(`<div class="mcard"><h4>全部地点</h4><ul class="spots">${ART.places.map(placeRow).join('')}</ul></div>`, `<div class="mcard">${body}</div>`));
+    const task = tasking() ? checkCard() : '';
+    if (!id) return ['校园地图', mapFrame(`${task}<div class="mcard"><h4>全部地点<b>${ART.places.length}</b></h4><ul class="spots">${ART.places.map(placeRow).join('')}</ul></div>`, `<div class="map">${ART.map(checked())}</div>`)];
     const p = ART.places.find(x => x[0] === id);
     if (!p) return lost();
-    const year = q.get('y') === '2022' ? 2022 : 2025;
-    return [p[1], `<div class="mapsite"><div class="bar">${link('map', '← 地图', 'btn')}<strong>${p[1]}</strong>${S.F.registered && !S.F.client && year === 2025 ? '<button data-act="checkin" data-id="' + id + '">在这里打卡</button>' : ''}</div>
-      <div class="street">${ART.street(id, year)}<div class="years">${[2022, 2025].map(y => link(`map/${id}${y === 2022 ? '?y=2022' : ''}`, y, y === year ? 'on' : '')).join('')}</div></div><p class="placeinfo">${line(id === 'backgate' && year === 2022 ? '后门街，2022 年秋。7 号当时是[[life/shop/laozao|老灶鸡公煲]]。' : WORLD.places[id])}</p></div>`];
+    const old = q.get('y') === '2022', year = old ? 2022 : 2025, done = S.F['ck_' + id] && !old;
+    const notes = [...(done ? [['棉花', STORY.nights[1].date.replace(/\//g, '-'), '新人任务打卡']] : []), ...visitsOf(id, old)];
+    const near = ART.places.filter(x => x !== p).sort((a, b) => Math.hypot(a[2] - p[2], a[3] - p[3]) - Math.hypot(b[2] - p[2], b[3] - p[3])).slice(0, 3);
+    return [p[1], mapFrame(`<div class="mcard spot">${link('map', '← 返回地图', 'mini')}<h2>${p[1]}<span>${WORLD.placeKind[id]}</span></h2><p>${line(id === 'backgate' && old ? '后门街，2022 年秋。7 号当时是[[life/shop/laozao|老灶鸡公煲]]。' : WORLD.places[id])}</p></div>${task}
+      <div class="mcard"><h4>${old ? '2022 年的留言' : '大家的留言'}<b>${notes.length}</b></h4>${notes.map(v => `<div class="visit">${ava(v[0])}<div><strong>${v[0] || '　　'}</strong><small>${v[1].slice(0, 10)}</small><p>${v[2]}</p></div></div>`).join('')}</div>
+      <div class="mcard"><h4>附近</h4><div class="chips">${near.map(x => link('map/' + x[0], x[1], 'chip')).join('')}</div></div>`,
+    `<div class="street">${ART.street(id, year)}${done ? `<div class="stamp-ok"><small>校园地图</small><strong>已打卡</strong><small>${STORY.nights[1].date.replace(/\//g, '.')}</small></div>` : ''}
+      ${tasking() && !old && !done ? `<button class="checkin" data-act="checkin" data-id="${id}">📍 在这里打卡</button>` : ''}<div class="years">${[2022, 2025].map(y => link(`map/${id}${y === 2022 ? '?y=2022' : ''}`, y, y === year ? 'on' : '')).join('')}</div></div>`)];
   }
 
   const lost = () => ['找不到页面', '<div class="none"><h2>404</h2><p>这个页面不存在，或者已经被删除。</p></div>'];
